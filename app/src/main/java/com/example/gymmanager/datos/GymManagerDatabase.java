@@ -1,14 +1,20 @@
 package com.example.gymmanager.datos;
 
+import android.content.ContentValues;
 import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 
+import androidx.annotation.NonNull;
 import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
+import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.example.gymmanager.modelo.Clase;
 import com.example.gymmanager.modelo.Reserva;
 import com.example.gymmanager.modelo.Usuario;
+import com.example.gymmanager.seguridad.SeguridadContrasenas;
 
 @Database(
         entities = {Usuario.class, Clase.class, Reserva.class},
@@ -26,9 +32,41 @@ public abstract class GymManagerDatabase extends RoomDatabase {
                     contexto.getApplicationContext(),
                     GymManagerDatabase.class,
                     "gymmanager.db"
-            ).build();
+            ).addCallback(new RoomDatabase.Callback() {
+                @Override
+                public void onOpen(@NonNull SupportSQLiteDatabase baseDatos) {
+                    super.onOpen(baseDatos);
+                    crearUsuarioDemoSiNoExiste(baseDatos, "Administrador de demostración",
+                            "admin@gymmanager.test", "Admin123!", true);
+                    crearUsuarioDemoSiNoExiste(baseDatos, "Cliente de demostración",
+                            "cliente@gymmanager.test", "Cliente123!", false);
+                }
+            }).build();
         }
         return instancia;
+    }
+
+    private static void crearUsuarioDemoSiNoExiste(SupportSQLiteDatabase baseDatos,
+                                                    String nombre, String email,
+                                                    String contrasena, boolean esAdministrador) {
+        try (Cursor cursor = baseDatos.query(
+                "SELECT idUsuario FROM usuarios WHERE email = ?", new Object[]{email})) {
+            if (cursor.moveToFirst()) {
+                return;
+            }
+        }
+
+        String sal = SeguridadContrasenas.generarSal();
+        ContentValues valores = new ContentValues();
+        valores.put("nombre", nombre);
+        valores.put("email", email);
+        valores.put("telefono", "");
+        valores.put("contrasenaHash", SeguridadContrasenas.generarHash(contrasena, sal));
+        valores.put("salContrasena", sal);
+        valores.put("esAdministrador", esAdministrador ? 1 : 0);
+
+        // Conserva el usuario existente si otra apertura ya ha insertado el mismo email.
+        baseDatos.insert("usuarios", SQLiteDatabase.CONFLICT_IGNORE, valores);
     }
 
     public abstract UsuarioDao usuarioDao();

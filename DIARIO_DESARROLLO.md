@@ -123,3 +123,47 @@ Fecha del registro: 06/10/2026.
 Se ha implementado únicamente la obtención de la instancia de Room. Todavía no se llama al método desde la aplicación ni se ha probado la apertura de la base de datos en un dispositivo. No se han añadido datos de prueba, login, Activities, repositorios, ViewModel, lógica de reservas, migraciones ni `fallbackToDestructiveMigration`.
 
 No se han encontrado errores durante la implementación ni la compilación. No se ha realizado commit ni push.
+
+## Ticket 6 — Autenticación básica y usuarios iniciales
+
+Fecha del registro: 06/10/2026.
+
+### Trabajo realizado
+
+- Se han leído `AGENTS.md`, este diario y el código actual antes de modificar archivos.
+- Se ha creado `seguridad/SeguridadContrasenas.java` con métodos para generar una sal, generar un hash y comprobar una contraseña.
+- Se ha utilizado PBKDF2-HMAC-SHA256 con 600.000 iteraciones, una sal aleatoria de 16 bytes generada con `SecureRandom` y un hash de 256 bits. El hash y la sal se representan como cadenas Base64 para almacenarlos en los campos existentes `contrasenaHash` y `salContrasena`.
+- La comprobación vuelve a calcular el hash con la sal guardada y compara los bytes mediante `MessageDigest.isEqual`. Devuelve `false` ante una contraseña incorrecta, datos nulos o hash/sal con formato inválido. Se borra el contenido del array temporal de bytes de la contraseña al terminar el cálculo.
+- Se ha añadido Bouncy Castle 1.86 a `gradle/libs.versions.toml` y `app/build.gradle.kts` para utilizar PBKDF2-HMAC-SHA256 manteniendo la compatibilidad con Android 7.0 y sin implementar el algoritmo criptográfico manualmente.
+- Se ha añadido un callback `onOpen` a `GymManagerDatabase.java` para crear un administrador y un cliente de demostración cuando se abra la base de datos, también si la base ya existía.
+- Antes de crear cada usuario se consulta su email. Si existe, se conserva sin modificar sus datos ni su contraseña. La inserción utiliza la conexión SQLite recibida del callback, con `CONFLICT_IGNORE` y el índice único de email como protección frente a duplicados.
+- Los usuarios nuevos reciben nombre, email, teléfono vacío, hash, sal y su rol. Las contraseñas de demostración se documentan para las pruebas; no se insertan como texto plano en la base de datos.
+- No ha sido necesario modificar `UsuarioDao`, las entidades ni la versión de la base de datos.
+
+### Credenciales de demostración
+
+| Rol | Email | Contraseña |
+|---|---|---|
+| Administrador | `admin@gymmanager.test` | `Admin123!` |
+| Cliente | `cliente@gymmanager.test` | `Cliente123!` |
+
+### Comprobaciones realizadas
+
+- Se ha creado `SeguridadContrasenasTest.java` con tres pruebas locales: comparación del hash con PBKDF2-HMAC-SHA256 de Java usando una contraseña con caracteres Unicode; aceptación de la contraseña correcta y rechazo de contraseña incorrecta y datos inválidos; y comprobación de que sales distintas producen hashes distintos.
+- Se han ejecutado `:app:assembleDebug` y `:app:testDebugUnitTest` mediante el Gradle Wrapper y el JDK de Android Studio.
+- La ejecución ha terminado con `BUILD SUCCESSFUL` y se ha generado el APK de depuración.
+- Los informes XML muestran tres pruebas de `SeguridadContrasenasTest` y una prueba de ejemplo ya existente, todas sin fallos ni errores y sin pruebas omitidas.
+- Se ha revisado el cambio de código y se ha ejecutado `git diff --check`, sin errores de formato. Git ha mostrado avisos sobre finales de línea LF/CRLF.
+- Se ha consultado `adb devices -l` y no había ningún dispositivo o emulador conectado. No se ha ejecutado la creación de usuarios ni comprobado los reinicios sobre una base de datos real en Android.
+
+### Compatibilidad y decisiones técnicas
+
+La documentación de Android indica que `PBKDF2WithHmacSHA256` mediante `SecretKeyFactory` está disponible desde API 26, mientras que GymManager tiene `minSdk = 24`. Se ha resuelto utilizando la implementación de Bouncy Castle, manteniendo la versión mínima del proyecto. Las 600.000 iteraciones corresponden a la recomendación consultada de OWASP para PBKDF2-HMAC-SHA256.
+
+Room abre la base de datos de forma diferida: el callback se ejecutará al abrirla para una operación, no simplemente al construir la instancia. La apertura y el cálculo de contraseñas deberán ejecutarse fuera del hilo de interfaz cuando se conecte el futuro login. No se ha añadido una llamada desde `MainActivity` ni se ha permitido el acceso a Room en el hilo principal.
+
+Fuentes consultadas: [OWASP — almacenamiento de contraseñas](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [Android — SecretKeyFactory](https://developer.android.com/reference/javax/crypto/SecretKeyFactory), [RoomDatabase.Callback](https://developer.android.com/reference/androidx/room/RoomDatabase.Callback) y [Bouncy Castle — PBKDF2](https://downloads.bouncycastle.org/java/docs/bcprov-jdk18on-javadoc/org/bouncycastle/crypto/generators/PKCS5S2ParametersGenerator.html).
+
+### Alcance de este ticket
+
+Se ha implementado únicamente la protección de contraseñas y la creación de los dos usuarios iniciales. No se han añadido pantalla de login, Activities, navegación, repositorios, ViewModel, clases ni reservas de demostración. No se ha realizado commit ni push.
