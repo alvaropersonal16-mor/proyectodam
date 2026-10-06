@@ -1,3 +1,14 @@
 <resources>
     <string name="app_name">GymManager</string>
+    <string name="titulo_gymmanager">GYMMANAGER</string>
+    <string name="iniciar_sesion">Iniciar sesión</string>
+    <string name="correo_electronico">Correo electrónico</string>
+    <string name="contrasena">Contraseña</string>
+    <string name="boton_iniciar_sesion">INICIAR SESIÓN</string>
+    <string name="email_obligatorio">Introduce el correo electrónico</string>
+    <string name="contrasena_obligatoria">Introduce la contraseña</string>
+    <string name="credenciales_incorrectas">Correo o contraseña incorrectos</string>
+    <string name="login_correcto_cliente">Login correcto - Cliente</string>
+    <string name="login_correcto_administrador">Login correcto - Administrador</string>
+    <string name="error_inicio_sesion">No se ha podido iniciar sesión. Inténtalo de nuevo.</string>
 </resources>

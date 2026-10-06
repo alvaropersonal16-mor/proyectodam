@@ -167,3 +167,78 @@ Fuentes consultadas: [OWASP — almacenamiento de contraseñas](https://cheatshe
 ### Alcance de este ticket
 
 Se ha implementado únicamente la protección de contraseñas y la creación de los dos usuarios iniciales. No se han añadido pantalla de login, Activities, navegación, repositorios, ViewModel, clases ni reservas de demostración. No se ha realizado commit ni push.
+
+## Pantalla de inicio de sesión
+
+Fecha del registro: 06/10/2026.
+
+### Trabajo realizado
+
+- Se han leído `AGENTS.md`, este diario y el código actual antes de modificar archivos.
+- No se ha encontrado un archivo de wireframe en el proyecto. Se ha consultado su distribución y el usuario ha confirmado un formulario vertical centrado, con título, texto de inicio de sesión, correo, contraseña y botón, en ese orden.
+- Se ha reutilizado `MainActivity.java`, sin crear Activities adicionales.
+- Se ha sustituido el contenido de ejemplo de `activity_main.xml` por el formulario con `GYMMANAGER`, `Iniciar sesión`, campo de correo electrónico, campo de contraseña y botón `INICIAR SESIÓN`.
+- El formulario utiliza un `LinearLayout` vertical dentro de un `ScrollView`. Se ha mantenido el ajuste a las barras del sistema y añadido el espacio del teclado. El campo de contraseña utiliza `textPassword` y desactiva el guardado automático del contenido como estado de la vista.
+- Se han añadido a `strings.xml` los textos de la pantalla, las validaciones y los mensajes de resultado.
+- Se comprueba que el correo y la contraseña no estén vacíos y se muestran errores en los campos necesarios. Se eliminan los espacios exteriores del correo, pero no se modifica la contraseña escrita.
+- Se busca el usuario mediante `UsuarioDao.buscarPorEmail` y se comprueba la contraseña con `SeguridadContrasenas`, manteniendo PBKDF2-HMAC-SHA256 y Bouncy Castle.
+- Si el usuario no existe o la contraseña no coincide, se muestra `Correo o contraseña incorrectos`. Si las credenciales son correctas, se consulta `esAdministrador` y se muestra temporalmente `Login correcto - Cliente` o `Login correcto - Administrador`.
+- Se ha utilizado un `ExecutorService` de un solo hilo para obtener y abrir Room, consultar el usuario y calcular el hash fuera del hilo principal. El callback existente de usuarios iniciales se ejecutará al abrir la base de datos en ese hilo.
+- Se utiliza `runOnUiThread` para volver a habilitar el botón y mostrar el resultado mediante un `Toast`. El botón permanece desactivado durante la comprobación para evitar solicitudes repetidas.
+- Ante un error de ejecución se registra la excepción sin registrar explícitamente las credenciales y se muestra un mensaje sencillo para volver a intentarlo.
+- En `onDestroy` se cierra el ejecutor con `shutdown`; una tarea ya iniciada puede terminar, pero se ignora su resultado si la Activity se ha cerrado o destruido.
+
+### Comprobaciones realizadas
+
+- Se han ejecutado `:app:assembleDebug` y `:app:testDebugUnitTest` mediante el Gradle Wrapper y el JDK de Android Studio.
+- La ejecución ha terminado con `BUILD SUCCESSFUL` y se ha generado el APK de depuración.
+- Se han revisado los informes XML: las tres pruebas de `SeguridadContrasenasTest` y la prueba de ejemplo existente han pasado, sin fallos, errores ni pruebas omitidas. Estas pruebas no comprueban la pantalla ni la integración del login con Room.
+- Se ha revisado el código y se ha ejecutado `git diff --check`, sin errores de formato. Git ha mostrado avisos de conversión de finales de línea LF/CRLF.
+- Se ha consultado `adb devices -l`, sin dispositivos ni emuladores conectados. No se ha ejecutado la prueba instrumentada existente ni el login en Android.
+
+### Pendiente de probar en dispositivo
+
+Quedan pendientes la distribución visual y el teclado, la ocultación de la contraseña, la validación de campos vacíos, el rechazo de credenciales incorrectas y los mensajes de ambos roles con las cuentas de demostración del Ticket 6. También quedan pendientes la creación inicial de usuarios, su conservación sin duplicados al reiniciar y el comportamiento al girar o cerrar la pantalla durante una comprobación.
+
+### Alcance
+
+Se ha implementado únicamente la pantalla y la comprobación del inicio de sesión con un mensaje temporal. No se ha añadido navegación, pantallas de cliente o administrador, persistencia de sesión, repositorios, ViewModel ni nuevas dependencias. No se han modificado las entidades, los DAO ni la base de datos. No se han encontrado errores de compilación ni fallos en las pruebas unitarias ejecutadas. No se ha realizado commit ni push.
+
+## Pruebas manuales e inicio del cliente
+
+Fecha del registro: 06/10/2026.
+
+### Trabajo y pruebas manuales comunicados por el usuario
+
+- Se ha probado correctamente el login de administrador y cliente en un emulador.
+- Se han probado credenciales incorrectas y campos vacíos.
+- Se ha modificado manualmente la interfaz del login.
+- Se han creado manualmente `InicioClienteActivity.java` y `activity_inicio_cliente.xml`.
+- Se ha implementado la navegación desde el login a `InicioClienteActivity` mediante un `Intent` cuando las credenciales corresponden a un cliente.
+- Se ha creado una interfaz inicial de cliente con `GYMMANAGER`, un saludo, el apartado `Próximas clases`, una tarjeta de Yoga y el botón `Ver clase`.
+- El botón `Ver clase` muestra temporalmente el Toast `Has seleccionado Yoga`.
+
+### Incidencia durante las pruebas manuales
+
+Durante las pruebas pareció fallar la navegación a la pantalla de cliente. Se depuró con Toasts y se comprobó que la causa era una contraseña introducida incorrectamente, no un fallo del código de navegación.
+
+### Revisión y limpieza realizadas
+
+- Se han leído las instrucciones y el diario y se han revisado los cambios actuales antes de modificar archivos.
+- Se ha comprobado que la Activity de cliente está declarada en `AndroidManifest.xml` y que el `Intent` se ejecuta en el hilo de interfaz únicamente tras un login correcto de cliente.
+- La pantalla inicial contiene un saludo y datos de Yoga fijos; todavía no los obtiene de Room.
+- Se han eliminado de `MainActivity.java` los Toasts temporales `VOY A ABRIR CLIENTE` y `NO SE ABRE CLIENTE`, conservando el Toast normal del resultado del login, la navegación y el Toast `Has seleccionado Yoga`.
+- No se han realizado otros cambios en la funcionalidad durante esta revisión.
+
+### Comprobaciones realizadas en esta revisión
+
+- Se ha consultado `adb devices -l` y se ha encontrado el emulador `emulator-5554` conectado.
+- Se han ejecutado `:app:assembleDebug`, `:app:testDebugUnitTest` y `:app:connectedDebugAndroidTest` mediante el Gradle Wrapper y el JDK de Android Studio. La ejecución ha terminado con `BUILD SUCCESSFUL`.
+- Los informes XML confirman que las cuatro pruebas unitarias existentes han pasado sin fallos, errores ni pruebas omitidas.
+- El informe XML de la ejecución en el emulador confirma que la prueba instrumentada existente `ExampleInstrumentedTest.useAppContext` ha pasado, sin fallos, errores ni pruebas omitidas. Esta prueba comprueba el paquete de la aplicación, no el login ni la navegación.
+- Durante la ejecución, Gradle ha mostrado un aviso de uso de `sun.misc.Unsafe` por una dependencia de sus herramientas y mensajes de fallo al intentar desinstalar los paquetes de aplicación y pruebas al terminar (`Broken pipe (32)` y `Can't find service: package`). No han impedido el resultado correcto de las pruebas. No se ha determinado su causa ni realizado cambios para corregirlos.
+- Se ha vuelto a consultar la conexión y el emulador seguía conectado.
+- Se ha comprobado que no quedan los Toasts de depuración en el código y que se conservan los Toasts normales solicitados.
+- Se ha ejecutado `git diff --check`, sin errores de formato; Git ha mostrado avisos de conversión de finales de línea LF/CRLF.
+- No se han repetido manualmente en esta revisión las pruebas de login y navegación comunicadas por el usuario. Se han registrado como sus pruebas manuales, separadas de las pruebas automatizadas ejecutadas.
+- Se ha revisado el estado de Git. No se ha realizado commit ni push.
