@@ -1,0 +1,71 @@
+# Diario de desarrollo — GymManager
+
+## Ticket 2 — Modelo de datos y reglas de negocio
+
+Fecha del registro: 06/10/2026.
+
+Se ha definido, revisado y aprobado el modelo de datos de GymManager.
+
+### Entidades y campos
+
+- `Usuario`: `idUsuario`, `nombre`, `email`, `telefono`, `contrasenaHash`, `salContrasena`, `esAdministrador`.
+- `Clase`: `idClase`, `nombre`, `fecha`, `hora`, `capacidad`.
+- `Reserva`: `idReserva`, `idUsuario`, `idClase`.
+
+### Claves y relaciones
+
+- Claves primarias: `Usuario.idUsuario`, `Clase.idClase` y `Reserva.idReserva`.
+- Claves foráneas: `Reserva.idUsuario` referencia a `Usuario.idUsuario` y `Reserva.idClase` referencia a `Clase.idClase`.
+- Relación `Usuario` 1:N `Reserva`: un usuario puede tener cero o muchas reservas; cada reserva pertenece a un usuario.
+- Relación `Clase` 1:N `Reserva`: una clase puede tener cero o muchas reservas; cada reserva corresponde a una clase.
+- La combinación `Reserva.idUsuario` + `Reserva.idClase` deberá ser única para impedir reservas duplicadas del mismo usuario en la misma clase.
+
+### Reglas básicas de negocio definidas
+
+- No se puede reservar una clase si el cliente ya tiene una reserva para ella o si no quedan plazas.
+- Las plazas disponibles se calculan restando el número de reservas a la capacidad de la clase.
+- La comprobación de plazas y la creación de la reserva deberán realizarse como una sola operación de base de datos para evitar superar la capacidad.
+- El cliente puede ver clases, reservar, consultar sus propias reservas y cancelarlas.
+- Cancelar una reserva elimina su registro y libera una plaza. Inicialmente no se conservará un historial de cancelaciones.
+- El administrador puede crear, editar y eliminar clases, y consultar los usuarios apuntados a cada clase.
+- La capacidad de una clase debe ser mayor que cero y no se podrá reducir por debajo del número de reservas existentes.
+- Al eliminar una clase, se eliminarán también sus reservas, con confirmación previa en la pantalla.
+- El administrador puede consultar y buscar clientes por nombre o email, abrir su ficha y ver sus datos y reservas.
+- La sección de clientes mostrará usuarios con `esAdministrador = false`.
+- El email debe ser único. La contraseña se almacenará mediante un hash y su sal, sin guardar la contraseña como texto legible.
+- Los permisos deberán comprobarse al ejecutar las operaciones.
+
+### Diagrama entidad-relación
+
+Se ha realizado manualmente el diagrama entidad-relación en diagrams.net.
+
+Este ticket corresponde al diseño del modelo y sus reglas; no se ha implementado Room ni programado funcionalidades.
+
+## Ticket 3 — Room y entidades
+
+Fecha del registro: 06/10/2026.
+
+### Trabajo realizado
+
+- Se han leído `AGENTS.md` y este diario, y se ha revisado la estructura actual del proyecto antes de modificar archivos.
+- Se han añadido las dependencias `room-runtime` y `room-compiler` de Room 2.8.5 al catálogo `gradle/libs.versions.toml`.
+- Se han incorporado esas dependencias a `app/build.gradle.kts`, utilizando `annotationProcessor` para el compilador de Room en Java.
+- Se han creado `Usuario.java`, `Clase.java` y `Reserva.java` en el paquete `com.example.gymmanager.modelo`, con los campos y tipos aprobados, atributos privados y getters y setters.
+- Se han declarado las tablas `usuarios`, `clases` y `reservas` con `@Entity`, y sus claves primarias autogeneradas con `@PrimaryKey(autoGenerate = true)`.
+- Se ha declarado un índice único para `Usuario.email`.
+- Se han declarado las claves foráneas de `Reserva` hacia `Usuario` y `Clase`, y un índice único para la combinación `idUsuario` + `idClase`.
+- Se ha declarado un índice adicional sobre `Reserva.idClase` para facilitar las consultas por clase.
+- Se ha configurado `ForeignKey.CASCADE` en la relación con `Clase`, siguiendo la regla aprobada de eliminar sus reservas cuando se elimine una clase.
+
+### Comprobaciones realizadas
+
+- Se han revisado los campos, los tipos, las claves y los índices de las tres entidades respecto al modelo aprobado.
+- Se ha ejecutado `:app:assembleDebug` mediante el Gradle Wrapper del proyecto, con el JDK incluido en Android Studio.
+- La compilación ha terminado con `BUILD SUCCESSFUL`, sin errores, y se ha generado el APK de depuración.
+- Se ha ejecutado `git diff --check` sobre los cambios en archivos versionados, sin errores de formato. Git ha mostrado avisos sobre la conversión de finales de línea LF a CRLF.
+
+### Alcance de este ticket
+
+Se han añadido las dependencias y las entidades. No se han implementado DAO, `RoomDatabase`, repositorios, ViewModel, login, pantallas ni lógica de reservas. Las restricciones están declaradas en las entidades; todavía no se han probado operaciones sobre una base de datos real.
+
+No se ha realizado commit ni push.
