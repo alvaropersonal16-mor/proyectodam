@@ -69,3 +69,32 @@ Fecha del registro: 06/10/2026.
 Se han añadido las dependencias y las entidades. No se han implementado DAO, `RoomDatabase`, repositorios, ViewModel, login, pantallas ni lógica de reservas. Las restricciones están declaradas en las entidades; todavía no se han probado operaciones sobre una base de datos real.
 
 No se ha realizado commit ni push.
+
+## Ticket 4 — DAO y base de datos Room
+
+Fecha del registro: 06/10/2026.
+
+### Trabajo realizado
+
+- Se han leído `AGENTS.md`, este diario y las entidades actuales antes de modificar archivos.
+- Se ha creado el paquete `com.example.gymmanager.datos` con los tres DAO y la clase de base de datos.
+- Se ha creado `UsuarioDao.java` como interfaz con `@Dao`: permite insertar un usuario, buscarlo por email, obtener los clientes y buscar clientes por coincidencias parciales en nombre o email. Las consultas de clientes filtran `esAdministrador = 0`. La búsqueda por email puede devolver `null` si el usuario no existe.
+- Se ha creado `ClaseDao.java`: permite insertar una clase, obtener todas las clases ordenadas por fecha y hora, actualizar una clase y eliminarla.
+- Se ha creado `ReservaDao.java`: permite insertar y eliminar una reserva, obtener las reservas de un usuario, consultar los usuarios inscritos en una clase mediante `INNER JOIN`, contar las reservas de una clase con `COUNT(*)` y comprobar una reserva con `EXISTS`.
+- Se han utilizado `@Insert`, `@Update` y `@Delete` para las operaciones básicas, y `@Query` con parámetros para las consultas SQL. Las inserciones devuelven el identificador generado y mantienen la estrategia de conflicto predeterminada de Room, que rechaza los duplicados.
+- Se ha creado `GymManagerDatabase.java` como clase abstracta que extiende `RoomDatabase`, registra `Usuario`, `Clase` y `Reserva` con `@Database`, utiliza la versión inicial `1` y expone los tres DAO.
+- Se ha configurado `exportSchema = false`; no se han generado archivos JSON de esquema en este ticket.
+- Las entidades y la configuración de dependencias de Room no han requerido cambios.
+
+### Comprobaciones realizadas
+
+- Se ha ejecutado `:app:assembleDebug` mediante el Gradle Wrapper del proyecto y el JDK incluido en Android Studio.
+- La compilación ha terminado con `BUILD SUCCESSFUL`, sin errores, y se ha generado el APK de depuración.
+- Room ha validado las consultas durante la compilación y ha generado `UsuarioDao_Impl`, `ClaseDao_Impl`, `ReservaDao_Impl` y `GymManagerDatabase_Impl`.
+- Se ha revisado el código generado para comprobar la presencia de las claves primarias autogeneradas, las claves foráneas, el índice único del email, el índice único de la combinación usuario-clase y el borrado en cascada desde `Clase` hacia sus reservas.
+
+### Alcance de este ticket
+
+Se ha implementado el acceso básico a datos. La base de datos todavía no se abre ni se utiliza desde la aplicación; no se han ejecutado operaciones sobre ella en un dispositivo. No se han añadido pantallas, Activities, login, repositorios, ViewModel, lógica completa de reservas, datos de ejemplo ni migraciones.
+
+No se han encontrado errores durante la implementación ni la compilación. No se ha realizado commit ni push.
