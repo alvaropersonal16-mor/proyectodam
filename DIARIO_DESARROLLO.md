@@ -98,3 +98,28 @@ Fecha del registro: 06/10/2026.
 Se ha implementado el acceso básico a datos. La base de datos todavía no se abre ni se utiliza desde la aplicación; no se han ejecutado operaciones sobre ella en un dispositivo. No se han añadido pantallas, Activities, login, repositorios, ViewModel, lógica completa de reservas, datos de ejemplo ni migraciones.
 
 No se han encontrado errores durante la implementación ni la compilación. No se ha realizado commit ni push.
+
+## Ticket 5 — Inicialización de la base de datos
+
+Fecha del registro: 06/10/2026.
+
+### Trabajo realizado
+
+- Se han leído `AGENTS.md`, este diario y el código actual antes de modificar archivos.
+- Se ha añadido a `GymManagerDatabase.java` un atributo privado y estático `instancia` para conservar la base de datos compartida dentro del proceso de la aplicación.
+- Se ha creado el método estático `obtenerInstancia(Context contexto)`. La primera llamada construye la instancia mediante `Room.databaseBuilder` con el nombre `gymmanager.db`; las siguientes llamadas devuelven la instancia almacenada.
+- El método utiliza `contexto.getApplicationContext()` para no conservar una referencia al contexto de una Activity.
+- Se ha declarado el método como `synchronized` para evitar que dos hilos creen la instancia al mismo tiempo.
+- Se han mantenido las entidades, los DAO y la versión inicial de base de datos `1`.
+
+### Comprobaciones realizadas
+
+- Se ha ejecutado `:app:assembleDebug` mediante el Gradle Wrapper del proyecto y el JDK incluido en Android Studio.
+- La compilación ha terminado con `BUILD SUCCESSFUL`, sin errores, y se ha generado el APK de depuración.
+- Se ha revisado el cambio de código y se ha ejecutado `git diff --check`, sin errores de formato. Git ha mostrado avisos sobre la conversión de finales de línea LF a CRLF.
+
+### Alcance de este ticket
+
+Se ha implementado únicamente la obtención de la instancia de Room. Todavía no se llama al método desde la aplicación ni se ha probado la apertura de la base de datos en un dispositivo. No se han añadido datos de prueba, login, Activities, repositorios, ViewModel, lógica de reservas, migraciones ni `fallbackToDestructiveMigration`.
+
+No se han encontrado errores durante la implementación ni la compilación. No se ha realizado commit ni push.
