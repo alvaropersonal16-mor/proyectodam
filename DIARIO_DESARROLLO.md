@@ -321,3 +321,46 @@ Se ha revisado el diff completo y se ha confirmado que los cambios de código so
 - Estas pruebas automatizadas comprueban la utilidad de contraseñas y los ejemplos existentes; no cubren clase completa, reserva como administrador ni concurrencia.
 - El aviso de `sun.misc.Unsafe` procede de las herramientas utilizadas para las pruebas instrumentadas y no es un fallo de la aplicación. No se han encontrado errores en la compilación ni en las pruebas ejecutadas.
 - Se ha ejecutado `git diff --check`, sin errores de formato. Git ha mostrado avisos de conversión de finales de línea LF/CRLF.
+
+## Ticket 10 — Consulta y cancelación de reservas del cliente
+
+Fecha del registro: 07/10/2026.
+
+### Trabajo realizado
+
+- El usuario ha creado manualmente `MisReservasActivity.java` y `activity_mis_reservas.xml`, con el título y el botón `VOLVER`.
+- Se ha añadido manualmente el botón `MIS RESERVAS` en `InicioClienteActivity` y la navegación mediante un `Intent` que pasa `idUsuario`. La nueva Activity está declarada como interna en `AndroidManifest.xml`.
+- `MisReservasActivity` recibe `idUsuario`, comprueba que sea positivo y consulta que exista un usuario cliente con ese identificador.
+- Se cargan las reservas reales de ese usuario con `ReservaDao.obtenerPorUsuario`. Para cada reserva se consulta su clase con `ClaseDao.buscarPorId`.
+- Se muestran nombre, fecha y hora de cada clase reservada en una lista vertical desplazable. Se ha creado `item_reserva.xml` para el texto de cada reserva y su botón `CANCELAR RESERVA`.
+- Si la lista está vacía, se muestra `No tienes reservas`.
+- Cada botón permite cancelar una reserva concreta. Se comprueba que pertenece al usuario recibido y se utiliza `ReservaDao.eliminar`, que borra el registro por su clave primaria `idReserva`. El botón se desactiva durante la operación.
+- Después de cancelar se vuelve a cargar la lista. Las reservas también se cargan y refrescan en `onResume`.
+- Se ha conservado `VOLVER` con `finish()`. Al regresar a `InicioClienteActivity`, su `onResume` existente vuelve a consultar las plazas disponibles.
+- Las operaciones Room se ejecutan mediante `ExecutorService` y los cambios de interfaz mediante `runOnUiThread`.
+- Se han reutilizado los DAO existentes. No se han cambiado las entidades, la estructura de la base de datos ni las dependencias, y no se han añadido RecyclerView, repositorios, ViewModel ni SharedPreferences.
+
+### Incidencia real comunicada por el usuario
+
+La aplicación se cerraba al entrar en `InicioClienteActivity` porque Java buscaba `botonMisReservas`, pero el botón todavía no existía en `activity_inicio_cliente.xml`. `findViewById` devolvía `null` y no se podía asignar el listener. Se solucionó manualmente añadiendo `botonMisReservas` al XML. Esta incidencia ya estaba corregida antes de implementar la carga y cancelación de reservas.
+
+### Pruebas manuales reales en el emulador
+
+- La reserva real de Yoga aparecía en Mis reservas con nombre, fecha `12/10/2026` y hora `18:00`.
+- Se canceló correctamente mediante `CANCELAR RESERVA`.
+- Después de cancelar apareció `No tienes reservas`.
+- Al volver al inicio con `VOLVER`, las plazas disponibles pasaron de 14 a 15.
+- Al reabrir Mis reservas, la lista continuó vacía.
+
+La reserva de demostración quedó cancelada durante estas pruebas.
+
+### Revisión para el cierre
+
+Se ha revisado el diff completo, incluidos los archivos nuevos, y se ha confirmado que únicamente contiene el Ticket 10 y los cambios manuales relacionados. En el cierre se ha actualizado este diario sin añadir funcionalidad ni refactorizar el código.
+
+- Se han ejecutado `:app:assembleDebug`, `:app:testDebugUnitTest` con `--rerun` y `:app:assembleDebugAndroidTest` mediante el Gradle Wrapper y el JDK de Android Studio. La ejecución ha terminado con `BUILD SUCCESSFUL`.
+- Los informes XML confirman cuatro pruebas unitarias superadas, sin fallos, errores ni pruebas omitidas.
+- Se han instalado los APK de aplicación y pruebas en el emulador con `adb install -r`, conservando los datos locales, y se ha ejecutado el test instrumentado existente mediante `am instrument`. El resultado ha sido `OK (1 test)`.
+- Las pruebas automatizadas existentes comprueban la utilidad de contraseñas y los ejemplos del proyecto; la consulta y cancelación de reservas se han comprobado mediante las pruebas manuales indicadas arriba.
+- Se ha ejecutado `git diff --check`, sin errores de formato. Git ha mostrado avisos de conversión de finales de línea LF/CRLF.
+- No se han encontrado errores en la compilación ni en los tests ejecutados durante el cierre.

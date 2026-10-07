@@ -55,6 +55,13 @@ public class InicioClienteActivity extends AppCompatActivity {
                     intent.putExtra("idClase", idClase);
                     startActivity(intent);
                 });
+        Button botonMisReservas = findViewById(R.id.botonMisReservas);
+
+        botonMisReservas.setOnClickListener(v -> {
+            Intent intent = new Intent(InicioClienteActivity.this, MisReservasActivity.class);
+            intent.putExtra("idUsuario", idUsuario);
+            startActivity(intent);
+        });
 
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (view, insets) -> {

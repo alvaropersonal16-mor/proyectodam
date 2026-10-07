@@ -29,36 +29,39 @@
         android:text="Próximas clases"
         android:textSize="20sp"
         android:textStyle="bold" />
+
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="184dp"
         android:layout_marginTop="16dp"
+        android:background="#F2F2F2"
         android:orientation="vertical"
-        android:padding="16dp"
-        android:background="#F2F2F2">
+        android:padding="16dp">
+
         <TextView
+            android:id="@+id/textoNombreClase"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Yoga"
-            android:id="@+id/textoNombreClase"
             android:textSize="20sp"
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/textoFechaHoraClase"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:text="12/10/2026 · 18:00"
-            android:id="@+id/textoFechaHoraClase"
             android:textSize="16sp" />
 
         <TextView
+            android:id="@+id/textoPlazasDisponibles"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:text="3 plazas disponibles"
-            android:id="@+id/textoPlazasDisponibles"
-            android:textSize="14sp"/>
+            android:textSize="14sp" />
+
         <Button
             android:id="@+id/botonVerClase"
             android:layout_width="match_parent"
@@ -68,6 +71,13 @@
 
 
     </LinearLayout>
+
+    <Button
+        android:id="@+id/botonMisReservas"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:text="MIS RESERVAS" />
 
 
 </LinearLayout>
