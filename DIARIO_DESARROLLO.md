@@ -278,3 +278,46 @@ Se produjo anteriormente un error XML por un atributo `android:layout_marginTop`
 - Durante las pruebas instrumentadas se ha mostrado un aviso de `sun.misc.Unsafe` procedente de una dependencia de las herramientas de Gradle. No ha impedido la compilación ni el resultado correcto de las pruebas.
 - Se ha ejecutado `git diff --check`, sin errores de formato; Git ha mostrado avisos sobre finales de línea LF/CRLF.
 - Al revisar los archivos preparados con `git diff --cached --check`, se ha detectado y eliminado una línea vacía al final del XML del detalle, sin modificar el diseño ni el botón `VOLVER`.
+
+## Ticket 9 — Reserva real de una clase
+
+Fecha del registro: 07/10/2026.
+
+### Trabajo realizado
+
+- Se ha sustituido el Toast de éxito sin inserción por una reserva real almacenada con Room desde `DetalleClaseActivity`.
+- Se ha añadido únicamente `UsuarioDao.buscarPorId` para comprobar el usuario recibido del login. Se han reutilizado `Reserva`, `ReservaDao`, `ClaseDao.buscarPorId` y la base de datos existente.
+- Antes de insertar, se comprueba que usuario y clase existan y que el usuario no sea administrador: solo los clientes pueden reservar.
+- Se comprueba la reserva duplicada mediante `existeReserva(idUsuario, idClase)` y se conserva la protección del índice único usuario-clase de la entidad existente.
+- Se cuenta el número de reservas con `contarPorClase` y se rechaza la inserción si alcanza la capacidad de la clase.
+- La comprobación y la inserción se ejecutan dentro de `runInTransaction`. Si todo es válido, se crea una `Reserva` con ambos identificadores y se inserta mediante el DAO. El mensaje de éxito se muestra tras finalizar correctamente la transacción.
+- Al abrir el detalle y tras un intento de reserva, se vuelven a consultar el estado y las plazas disponibles, calculadas como capacidad menos número de reservas.
+- El botón se desactiva durante la carga y la inserción. Si ya existe reserva, queda desactivado con `Ya tienes una reserva`; si la clase está completa, muestra `Clase completa` y permanece desactivado.
+- Todas las operaciones Room se ejecutan en el `ExecutorService` existente. Los cambios de la interfaz y los mensajes se realizan con `runOnUiThread`.
+- Se ha mantenido el botón `VOLVER` y su llamada a `finish()`. El inicio vuelve a consultar las plazas al regresar, mediante su `onResume` existente.
+- No se han cambiado las entidades, `ReservaDao`, los XML, las dependencias ni la arquitectura. No se han añadido cancelación, Mis reservas, pantallas nuevas, repositorios, ViewModel ni SharedPreferences.
+
+### Pruebas manuales realizadas en el emulador
+
+- Se ha iniciado sesión con el cliente de demostración y realizado correctamente una reserva de Yoga.
+- Las plazas disponibles han pasado de 15 a 14.
+- Después de reservar, el botón ha quedado desactivado con `Ya tienes una reserva`.
+- Un segundo toque sobre el botón desactivado no ha generado una segunda reserva ni reducido de nuevo las plazas.
+- El botón `VOLVER` ha funcionado y el inicio ha mostrado las 14 plazas actualizadas.
+- Al volver a abrir el detalle, la reserva ha continuado existiendo, con 14 plazas y el botón desactivado.
+
+### NO probado manualmente
+
+- Clase completa.
+- Intento de reserva como administrador.
+- Concurrencia entre intentos de reserva.
+
+### Revisión para el cierre
+
+Se ha revisado el diff completo y se ha confirmado que los cambios de código son únicamente los necesarios para la reserva real. En el cierre se ha actualizado este diario sin ampliar la funcionalidad ni refactorizar el código.
+
+- Se han ejecutado `:app:assembleDebug`, `:app:testDebugUnitTest` y `:app:connectedDebugAndroidTest` con el Gradle Wrapper y el JDK de Android Studio. La ejecución ha terminado con `BUILD SUCCESSFUL`; `assembleDebug` ha reutilizado el APK vigente (`UP-TO-DATE`).
+- Se han vuelto a ejecutar las cuatro pruebas unitarias existentes mediante la opción `--rerun` y la prueba instrumentada existente en el emulador. Los informes XML confirman cinco pruebas superadas, sin fallos, errores ni pruebas omitidas.
+- Estas pruebas automatizadas comprueban la utilidad de contraseñas y los ejemplos existentes; no cubren clase completa, reserva como administrador ni concurrencia.
+- El aviso de `sun.misc.Unsafe` procede de las herramientas utilizadas para las pruebas instrumentadas y no es un fallo de la aplicación. No se han encontrado errores en la compilación ni en las pruebas ejecutadas.
+- Se ha ejecutado `git diff --check`, sin errores de formato. Git ha mostrado avisos de conversión de finales de línea LF/CRLF.

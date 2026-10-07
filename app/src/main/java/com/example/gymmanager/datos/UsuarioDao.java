@@ -19,6 +19,10 @@ public interface UsuarioDao {
     @Query("SELECT * FROM usuarios WHERE email = :email")
     Usuario buscarPorEmail(String email);
 
+    @Nullable
+    @Query("SELECT * FROM usuarios WHERE idUsuario = :idUsuario")
+    Usuario buscarPorId(int idUsuario);
+
     @Query("SELECT * FROM usuarios WHERE esAdministrador = 0 ORDER BY nombre")
     List<Usuario> obtenerClientes();
 
