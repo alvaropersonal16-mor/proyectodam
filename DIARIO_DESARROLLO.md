@@ -242,3 +242,39 @@ Durante las pruebas pareció fallar la navegación a la pantalla de cliente. Se 
 - Se ha ejecutado `git diff --check`, sin errores de formato; Git ha mostrado avisos de conversión de finales de línea LF/CRLF.
 - No se han repetido manualmente en esta revisión las pruebas de login y navegación comunicadas por el usuario. Se han registrado como sus pruebas manuales, separadas de las pruebas automatizadas ejecutadas.
 - Se ha revisado el estado de Git. No se ha realizado commit ni push.
+
+## Ticket 8 — Datos reales de clase y paso de identificadores
+
+Fecha del registro: 07/10/2026.
+
+### Trabajo realizado
+
+- Tras un login correcto de cliente, `MainActivity` pasa su `idUsuario` a `InicioClienteActivity` mediante un extra del `Intent`.
+- `InicioClienteActivity` recibe ese identificador y carga desde Room la clase Yoga de demostración, con fecha `12/10/2026`, hora `18:00` y capacidad de 15 personas.
+- Se ha ampliado el callback de apertura de `GymManagerDatabase` para insertar Yoga únicamente si no existe una clase con ese nombre, fecha y hora. Si existe, se conserva sin modificar sus datos. No se presupone un identificador fijo para la clase.
+- Se han añadido a `ClaseDao` las consultas mínimas de búsqueda por `idClase` y por nombre, fecha y hora.
+- Al pulsar `Ver clase`, el `Intent` transmite `idUsuario` y el `idClase` real a `DetalleClaseActivity`.
+- El detalle recibe ambos identificadores y consulta la clase por ID para mostrar nombre, fecha, hora y capacidad. Tanto el inicio como el detalle calculan las plazas disponibles restando `ReservaDao.contarPorClase()` a la capacidad.
+- Las consultas de Room se ejecutan con un `ExecutorService` y las actualizaciones de interfaz con `runOnUiThread`. Al regresar al inicio, `onResume` vuelve a cargar los datos de la tarjeta.
+- Se han añadido los IDs necesarios a los textos de los XML, conservando el diseño manual.
+- Se ha configurado `DetalleClaseActivity` como pantalla interna, con `exported="false"` y sin filtro de arranque.
+- Se ha conservado el botón `VOLVER` añadido manualmente por el usuario y su llamada a `finish()`, que cierra el detalle y vuelve al inicio.
+- `RESERVAR` sigue mostrando únicamente el Toast `Reserva realizada correctamente`; todavía no inserta registros en Room ni aplica las reglas de reserva.
+- No se han cambiado las entidades, `ReservaDao`, las dependencias ni la arquitectura, y no se han añadido repositorios, ViewModel ni SharedPreferences.
+
+### Prueba manual comunicada por el usuario
+
+El usuario ha comunicado una prueba manual correcta en el emulador del flujo de este ticket. Se registra como prueba manual realizada por el usuario, separada de las comprobaciones automatizadas del cierre.
+
+### Incidencia real comunicada por el usuario
+
+Se produjo anteriormente un error XML por un atributo `android:layout_marginTop` duplicado. Se solucionó eliminando el atributo duplicado. No se ha reproducido ese error durante la revisión del estado actual.
+
+### Comprobaciones para el cierre
+
+- Se ha revisado el diff completo, incluidos los archivos nuevos del detalle, y no se han encontrado cambios fuera del alcance del Ticket 8.
+- Se han ejecutado `:app:assembleDebug`, `:app:testDebugUnitTest` y `:app:connectedDebugAndroidTest` con el Gradle Wrapper y el JDK de Android Studio. La ejecución ha terminado con `BUILD SUCCESSFUL`.
+- Los informes XML confirman cuatro pruebas unitarias y una instrumentada superadas, sin fallos, errores ni pruebas omitidas. La prueba instrumentada existente comprueba el paquete de la aplicación; no automatiza la navegación ni la carga de clases.
+- Durante las pruebas instrumentadas se ha mostrado un aviso de `sun.misc.Unsafe` procedente de una dependencia de las herramientas de Gradle. No ha impedido la compilación ni el resultado correcto de las pruebas.
+- Se ha ejecutado `git diff --check`, sin errores de formato; Git ha mostrado avisos sobre finales de línea LF/CRLF.
+- Al revisar los archivos preparados con `git diff --cached --check`, se ha detectado y eliminado una línea vacía al final del XML del detalle, sin modificar el diseño ni el botón `VOLVER`.

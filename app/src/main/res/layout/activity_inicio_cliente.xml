@@ -40,6 +40,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Yoga"
+            android:id="@+id/textoNombreClase"
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -48,6 +49,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:text="12/10/2026 · 18:00"
+            android:id="@+id/textoFechaHoraClase"
             android:textSize="16sp" />
 
         <TextView
@@ -55,6 +57,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:text="3 plazas disponibles"
+            android:id="@+id/textoPlazasDisponibles"
             android:textSize="14sp"/>
         <Button
             android:id="@+id/botonVerClase"

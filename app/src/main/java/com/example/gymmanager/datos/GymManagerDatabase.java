@@ -40,6 +40,7 @@ public abstract class GymManagerDatabase extends RoomDatabase {
                             "admin@gymmanager.test", "Admin123!", true);
                     crearUsuarioDemoSiNoExiste(baseDatos, "Cliente de demostración",
                             "cliente@gymmanager.test", "Cliente123!", false);
+                    crearClaseDemoSiNoExiste(baseDatos);
                 }
             }).build();
         }
@@ -67,6 +68,23 @@ public abstract class GymManagerDatabase extends RoomDatabase {
 
         // Conserva el usuario existente si otra apertura ya ha insertado el mismo email.
         baseDatos.insert("usuarios", SQLiteDatabase.CONFLICT_IGNORE, valores);
+    }
+
+    private static void crearClaseDemoSiNoExiste(SupportSQLiteDatabase baseDatos) {
+        try (Cursor cursor = baseDatos.query(
+                "SELECT idClase FROM clases WHERE nombre = ? AND fecha = ? AND hora = ? LIMIT 1",
+                new Object[]{"Yoga", "12/10/2026", "18:00"})) {
+            if (cursor.moveToFirst()) {
+                return;
+            }
+        }
+
+        ContentValues valores = new ContentValues();
+        valores.put("nombre", "Yoga");
+        valores.put("fecha", "12/10/2026");
+        valores.put("hora", "18:00");
+        valores.put("capacidad", 15);
+        baseDatos.insert("clases", SQLiteDatabase.CONFLICT_ABORT, valores);
     }
 
     public abstract UsuarioDao usuarioDao();
