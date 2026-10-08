@@ -364,3 +364,32 @@ Se ha revisado el diff completo, incluidos los archivos nuevos, y se ha confirma
 - Las pruebas automatizadas existentes comprueban la utilidad de contraseñas y los ejemplos del proyecto; la consulta y cancelación de reservas se han comprobado mediante las pruebas manuales indicadas arriba.
 - Se ha ejecutado `git diff --check`, sin errores de formato. Git ha mostrado avisos de conversión de finales de línea LF/CRLF.
 - No se han encontrado errores en la compilación ni en los tests ejecutados durante el cierre.
+
+## Ticket 11 — Pantalla inicial del administrador
+
+Fecha del registro: 08/10/2026.
+
+### Trabajo realizado
+
+- Se ha creado `InicioAdminActivity.java` y su interfaz `activity_inicio_admin.xml` utilizando Java y XML.
+- La pantalla muestra `GYMMANAGER`, la bienvenida al administrador y los botones `GESTIONAR CLASES` y `CLIENTES`.
+- Por ahora, cada botón muestra un Toast que indica que su función está pendiente de implementar.
+- Se ha modificado `MainActivity` para abrir `InicioAdminActivity` tras autenticar correctamente a un administrador y pasar su `idUsuario` mediante un `Intent`.
+- La nueva Activity recibe el identificador con `getIntExtra` y comprueba que sea positivo. Si falta, muestra un mensaje y se cierra.
+- El cliente mantiene su acceso a `InicioClienteActivity` con su identificador de usuario.
+- Se ha declarado la nueva Activity como interna en `AndroidManifest.xml` y se han añadido sus textos a `strings.xml`.
+- No se han modificado Room, los DAO, las entidades ni la lógica de reservas. No se han añadido dependencias ni arquitectura adicional.
+
+### Prueba manual realizada
+
+Se ha comprobado en el emulador que cliente y administrador acceden a pantallas diferentes tras iniciar sesión: el cliente abre `InicioClienteActivity` y el administrador abre `InicioAdminActivity`.
+
+### Revisión para el cierre
+
+Se ha revisado el diff completo, incluidos los archivos nuevos, y se ha comprobado que los cambios de código corresponden únicamente al Ticket 11. En el cierre se ha actualizado este diario sin añadir funcionalidades ni refactorizar.
+
+- Se han ejecutado `:app:assembleDebug`, `:app:testDebugUnitTest` con `--rerun` y `:app:assembleDebugAndroidTest` mediante el Gradle Wrapper y el JDK de Android Studio. El resultado ha sido `BUILD SUCCESSFUL`.
+- Los informes XML confirman cuatro tests unitarios superados, sin fallos, errores ni omisiones.
+- Se han instalado los APK con `adb install -r`, conservando los datos del emulador, y se ha ejecutado el test instrumentado existente mediante `am instrument`. Ha terminado con `OK (1 test)`.
+- Estos tests existentes comprueban la utilidad de contraseñas y los ejemplos del proyecto; el acceso a pantallas diferentes se ha comprobado mediante la prueba manual registrada arriba.
+- Se ha ejecutado `git diff --check`, sin errores de formato. Git ha mostrado avisos de conversión de finales de línea LF/CRLF.

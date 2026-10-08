@@ -75,7 +75,8 @@ public class MainActivity extends AppCompatActivity {
     private void comprobarCredenciales(String email, String contrasena) {
         int mensaje;
         boolean abrirInicioCliente = false;
-        int idUsuarioCliente = -1;
+        boolean abrirInicioAdmin = false;
+        int idUsuarioAutenticado = -1;
         try {
             // Tanto la apertura de Room como PBKDF2 se ejecutan en segundo plano.
             GymManagerDatabase baseDatos = GymManagerDatabase.obtenerInstancia(
@@ -87,10 +88,12 @@ public class MainActivity extends AppCompatActivity {
                 mensaje = R.string.credenciales_incorrectas;
             } else if (usuario.getEsAdministrador()) {
                 mensaje = R.string.login_correcto_administrador;
+                abrirInicioAdmin = true;
+                idUsuarioAutenticado = usuario.getIdUsuario();
             } else {
                 mensaje = R.string.login_correcto_cliente;
                 abrirInicioCliente = true;
-                idUsuarioCliente = usuario.getIdUsuario();
+                idUsuarioAutenticado = usuario.getIdUsuario();
             }
         } catch (RuntimeException error) {
             Log.e("GymManager", "Error al comprobar el inicio de sesión", error);
@@ -99,7 +102,8 @@ public class MainActivity extends AppCompatActivity {
 
         final int mensajeResultado = mensaje;
         final boolean debeAbrirInicioCliente = abrirInicioCliente;
-        final int idUsuarioResultado = idUsuarioCliente;
+        final boolean debeAbrirInicioAdmin = abrirInicioAdmin;
+        final int idUsuarioResultado = idUsuarioAutenticado;
         runOnUiThread(() -> {
             // Ignora el resultado si esta pantalla ya se ha cerrado o recreado.
             if (isFinishing() || isDestroyed()) {
@@ -108,7 +112,11 @@ public class MainActivity extends AppCompatActivity {
             botonIniciarSesion.setEnabled(true);
             botonIniciarSesion.setText("INICIAR SESIÓN");
             Toast.makeText(this, mensajeResultado, Toast.LENGTH_SHORT).show();
-            if (debeAbrirInicioCliente) {
+            if (debeAbrirInicioAdmin) {
+                Intent intent = new Intent(MainActivity.this, InicioAdminActivity.class);
+                intent.putExtra("idUsuario", idUsuarioResultado);
+                startActivity(intent);
+            } else if (debeAbrirInicioCliente) {
                 Intent intent = new Intent(MainActivity.this, InicioClienteActivity.class);
                 intent.putExtra("idUsuario", idUsuarioResultado);
                 startActivity(intent);

@@ -22,6 +22,10 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".InicioAdminActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".InicioClienteActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
