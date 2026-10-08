@@ -439,3 +439,72 @@ Estas comprobaciones no han creado ni cancelado reservas.
 - Estas pruebas existentes comprueban la utilidad de contraseñas y los ejemplos del proyecto; no automatizan el listado de clases, la consulta de inscritos ni la validación del rol administrador. Las pruebas manuales y los casos pendientes se han registrado por separado.
 - Se ha ejecutado `git diff --check`, sin errores de formato. Git ha mostrado avisos de conversión de finales de línea LF/CRLF.
 - No se han encontrado errores en la compilación ni en los tests ejecutados durante el cierre.
+
+## Ticket 13 — Gestión de clases del administrador
+
+Fecha del registro: 08/10/2026.
+
+### Funcionalidades implementadas
+
+- Se ha añadido `CREAR CLASE` en `GestionClasesActivity` y `EDITAR` y `ELIMINAR` en cada fila de clase.
+- Se han creado `FormularioClaseActivity.java` y `activity_formulario_clase.xml`, compartidos para crear y editar. El formulario recibe `idUsuario`; si recibe también `idClase`, consulta la clase existente y carga sus datos.
+- El formulario contiene nombre, fecha, hora y capacidad. Utiliza `DatePickerDialog` y `TimePickerDialog`, conservando los formatos de Room `dd/MM/yyyy` y `HH:mm`.
+- Se valida nombre no vacío, fecha real con formato estricto, hora válida y capacidad entera mayor que cero. También se rechazan valores que no caben en un `int`.
+- La creación utiliza `ClaseDao.insertar` y la edición utiliza `ClaseDao.actualizar`, conservando el identificador de la clase y sus reservas.
+- Antes de guardar se comprueba que el usuario exista y sea administrador. La validación del rol, la comprobación de capacidad respecto a `ReservaDao.contarPorClase` y el guardado se realizan dentro de `runInTransaction`. No se permite reducir la capacidad por debajo del número de inscritos.
+- La eliminación muestra un diálogo de confirmación. Antes de borrar se valida al administrador y se comprueba que no existan reservas; el rol, la existencia de la clase y el número de reservas se vuelven a comprobar dentro de la misma transacción que ejecuta `ClaseDao.eliminar`.
+- Una clase con reservas no se elimina. Esta comprobación impide que se borren sus datos relacionados mediante la relación en cascada existente.
+- Las operaciones Room se ejecutan con `ExecutorService` y la interfaz se actualiza con `runOnUiThread`. Se muestran mensajes de resultado, se desactiva `GUARDAR` durante el guardado y se bloquean las acciones del listado durante la eliminación.
+- El listado se refresca en `onResume` al regresar del formulario y después de los intentos de eliminación. Se conserva `VOLVER` con `finish()`.
+- Se han actualizado el manifiesto, los layouts del listado y de la fila, y `strings.xml`. Se han reutilizado los DAO sin modificar las entidades, el esquema, la versión de la BD ni las dependencias.
+
+### Problemas detectados y ajustes aplicados
+
+- Al revisar el código se detectó que la clase Yoga de demostración se creaba en `onOpen` si no coincidían su nombre, fecha y hora originales. Esto podía hacerla reaparecer tras editarla o eliminarla. Se ha trasladado únicamente la creación de esa clase a `onCreate`, conservando la inicialización de usuarios en `onOpen`.
+- El inicio del cliente buscaba Yoga por nombre, fecha y hora fijos. Se ha ajustado la tarjeta para cargar la primera clase devuelta por `ClaseDao.obtenerTodas`, utilizando su ID real. La pantalla mantiene una sola tarjeta; todavía no muestra todas las clases ni permite elegir entre ellas.
+- Durante las pruebas iniciales hubo interacción simultánea en el emulador, por lo que algunas pulsaciones de las comprobaciones no encontraron el control esperado. Se intentó abrir una instancia temporal, pero el emulador rechazó el arranque porque la instancia existente no se había iniciado en modo `read-only`. El usuario autorizó continuar con el emulador principal. Estas incidencias de las pruebas no fueron fallos de la aplicación.
+- En la revisión y las pruebas del cierre no se han encontrado errores que requieran modificar el código del Ticket 13.
+
+### Pruebas manuales realizadas
+
+Durante la implementación:
+
+- Se comprobó la edición de la clase temporal `PruebaT13`, cuya capacidad pasó de 22 a 23 plazas.
+- Se intentó guardar capacidad cero y el formulario rechazó el guardado.
+- Se observó la confirmación de borrado y posteriormente la clase temporal dejó de aparecer en el listado. Las pruebas iniciales se realizaron compartiendo el uso del emulador con el usuario.
+- Se confirmó un intento de eliminar Yoga con una reserva existente; se conservaron la clase, su capacidad 15, un inscrito y 14 plazas disponibles.
+- El cliente pudo consultar la tarjeta y el detalle de Yoga, con `Ya tienes una reserva`, y la reserva continuó apareciendo en Mis reservas.
+
+En el cierre se ha comprobado nuevamente el ciclo completo en el emulador:
+
+- Se creó `RevisionT13` con fecha `08/10/2026` elegida en DatePicker, hora `12:34` elegida en TimePicker y capacidad 3. Apareció en el listado con cero inscritos y tres plazas disponibles.
+- Se editó su nombre a `RevisionT13Editada` y su capacidad a 4. El listado mostró los datos actualizados.
+- Al reabrir el formulario, el nombre, fecha, hora y capacidad guardados continuaron presentes.
+- Se canceló una confirmación de eliminación y después se volvió a abrir la confirmación para eliminar esa clase sin reservas. Tras confirmar, desapareció del listado.
+- Se volvió a confirmar un intento de eliminar Yoga con inscritos. La eliminación quedó bloqueada: Yoga mantuvo capacidad 15, un inscrito y 14 plazas disponibles.
+
+La clase temporal del cierre quedó eliminada. Se conservaron Yoga, su reserva existente y SPINNING con fecha `28/10/2026`, hora `23:20` y capacidad 25. No se crearon ni cancelaron reservas durante estas pruebas del cierre.
+
+### Pendiente de prueba manual
+
+- Reducción de capacidad por debajo de varios inscritos, con una capacidad propuesta mayor que cero.
+- Rechazo de creación, edición y eliminación utilizando un usuario cliente, y casos de identificadores ausentes o inexistentes.
+- Concurrencia entre reserva de un cliente y edición o eliminación por el administrador.
+- Casos extremos de validación de fecha, hora y capacidad, incluida una capacidad fuera del rango de `int`.
+- Edición de fecha y hora, recreación del formulario y conservación de cambios sin guardar al girar la pantalla.
+- Reinicio después de editar o eliminar Yoga y comprobación de su creación únicamente en una instalación con BD nueva. No se ha borrado ni editado Yoga para realizar estas pruebas.
+
+### Comprobaciones para el cierre
+
+- Se han leído `AGENTS.md` y los cambios actuales y revisado el diff completo, incluidos los dos archivos nuevos. Los cambios corresponden al Ticket 13 y sus ajustes necesarios de integración; no se ha implementado el Ticket 14.
+- Se han ejecutado `:app:assembleDebug`, `:app:testDebugUnitTest` con `--rerun` y `:app:assembleDebugAndroidTest` mediante el Gradle Wrapper y el JDK de Android Studio. El resultado ha sido `BUILD SUCCESSFUL`; el build ha reutilizado los archivos vigentes (`UP-TO-DATE`).
+- Los informes XML confirman cuatro pruebas unitarias superadas, sin fallos, errores ni pruebas omitidas.
+- Se han instalado los APK con `adb install -r`, conservando los datos locales, y ejecutado el test instrumentado existente mediante `am instrument`. El resultado ha sido `OK (1 test)`.
+- Los tests existentes comprueban la utilidad de contraseñas y los ejemplos del proyecto; no automatizan el CRUD de clases, la validación de administrador ni la concurrencia. Las comprobaciones manuales y los casos pendientes se han registrado por separado.
+- Se ha ejecutado `git diff --check`, sin errores de formato. Git ha mostrado avisos sobre finales de línea LF/CRLF.
+
+### Punto de continuación — Ticket 14
+
+Mostrar al cliente todas las clases disponibles desde Room y permitir seleccionar cuál abrir y reservar, reutilizando el paso de `idUsuario` e `idClase` y la lógica existente de `DetalleClaseActivity`.
+
+Este trabajo queda pendiente. En el Ticket 13 el cliente sigue mostrando una única clase en su tarjeta; no se ha implementado el listado completo ni la selección entre varias clases.

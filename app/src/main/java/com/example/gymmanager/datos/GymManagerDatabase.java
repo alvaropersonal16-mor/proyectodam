@@ -34,13 +34,19 @@ public abstract class GymManagerDatabase extends RoomDatabase {
                     "gymmanager.db"
             ).addCallback(new RoomDatabase.Callback() {
                 @Override
+                public void onCreate(@NonNull SupportSQLiteDatabase baseDatos) {
+                    super.onCreate(baseDatos);
+                    // Solo al crear la BD: una clase editada o eliminada no reaparece.
+                    crearClaseDemoSiNoExiste(baseDatos);
+                }
+
+                @Override
                 public void onOpen(@NonNull SupportSQLiteDatabase baseDatos) {
                     super.onOpen(baseDatos);
                     crearUsuarioDemoSiNoExiste(baseDatos, "Administrador de demostración",
                             "admin@gymmanager.test", "Admin123!", true);
                     crearUsuarioDemoSiNoExiste(baseDatos, "Cliente de demostración",
                             "cliente@gymmanager.test", "Cliente123!", false);
-                    crearClaseDemoSiNoExiste(baseDatos);
                 }
             }).build();
         }

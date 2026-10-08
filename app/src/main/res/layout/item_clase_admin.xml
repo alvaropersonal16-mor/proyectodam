@@ -18,4 +18,16 @@
         android:layout_marginTop="8dp"
         android:text="@string/ver_inscritos" />
 
+    <Button
+        android:id="@+id/botonEditarClase"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/editar" />
+
+    <Button
+        android:id="@+id/botonEliminarClase"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/eliminar" />
+
 </LinearLayout>

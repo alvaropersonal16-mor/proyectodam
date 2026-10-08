@@ -15,6 +15,7 @@ import android.content.Intent;
 import com.example.gymmanager.datos.GymManagerDatabase;
 import com.example.gymmanager.modelo.Clase;
 
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -76,11 +77,11 @@ public class InicioClienteActivity extends AppCompatActivity {
         super.onResume();
         if (idUsuario > 0 && !isFinishing()) {
             // También refresca la tarjeta al volver desde el detalle.
-            cargarYoga();
+            cargarClase();
         }
     }
 
-    private void cargarYoga() {
+    private void cargarClase() {
         idClase = -1;
         botonVerClase.setEnabled(false);
         textoNombreClase.setText("Cargando clase...");
@@ -91,8 +92,9 @@ public class InicioClienteActivity extends AppCompatActivity {
             try {
                 GymManagerDatabase baseDatos = GymManagerDatabase.obtenerInstancia(
                         getApplicationContext());
-                Clase clase = baseDatos.claseDao().buscarPorNombreFechaHora(
-                        "Yoga", "12/10/2026", "18:00");
+                // La tarjeta muestra una clase real, aunque el administrador la edite.
+                List<Clase> clases = baseDatos.claseDao().obtenerTodas();
+                Clase clase = clases.isEmpty() ? null : clases.get(0);
                 int plazasDisponibles = clase == null ? 0 : clase.getCapacidad()
                         - baseDatos.reservaDao().contarPorClase(clase.getIdClase());
 
@@ -112,7 +114,7 @@ public class InicioClienteActivity extends AppCompatActivity {
                     botonVerClase.setEnabled(true);
                 });
             } catch (RuntimeException error) {
-                Log.e("GymManager", "Error al cargar Yoga", error);
+                Log.e("GymManager", "Error al cargar la clase del inicio", error);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) {
                         return;
