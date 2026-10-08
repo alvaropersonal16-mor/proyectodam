@@ -17,4 +17,21 @@
     <string name="gestionar_clases_pendiente">Gestión de clases pendiente de implementar</string>
     <string name="clientes_pendiente">Sección de clientes pendiente de implementar</string>
     <string name="usuario_login_no_recibido">No se ha recibido el usuario del login</string>
+    <string name="volver">← VOLVER</string>
+    <string name="titulo_clases_admin">Clases</string>
+    <string name="titulo_inscritos">Inscritos</string>
+    <string name="ver_inscritos">VER INSCRITOS</string>
+    <string name="cargando_clases">Cargando clases...</string>
+    <string name="cargando_inscritos">Cargando inscritos...</string>
+    <string name="no_hay_clases">No hay clases</string>
+    <string name="no_hay_inscritos">No hay inscritos</string>
+    <string name="acceso_solo_administrador">Solo los administradores pueden acceder a esta pantalla</string>
+    <string name="usuario_clase_no_recibidos">No se han recibido el usuario y la clase</string>
+    <string name="clase_no_disponible">La clase ya no está disponible</string>
+    <string name="error_cargar_clases">No se han podido cargar las clases. Inténtalo de nuevo.</string>
+    <string name="error_cargar_inscritos">No se han podido cargar los inscritos. Inténtalo de nuevo.</string>
+    <string name="datos_clase_admin">%1$s\nFecha: %2$s\nHora: %3$s\nCapacidad: %4$d\nInscritos: %5$d\nDisponibles: %6$d</string>
+    <string name="clase_de_inscritos">Clase: %1$s</string>
+    <string name="datos_cliente_inscrito">Nombre: %1$s\nEmail: %2$s</string>
+    <string name="telefono_inscrito">Teléfono: %1$s</string>
 </resources>

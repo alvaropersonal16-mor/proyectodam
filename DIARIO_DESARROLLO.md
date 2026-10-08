@@ -393,3 +393,49 @@ Se ha revisado el diff completo, incluidos los archivos nuevos, y se ha comproba
 - Se han instalado los APK con `adb install -r`, conservando los datos del emulador, y se ha ejecutado el test instrumentado existente mediante `am instrument`. Ha terminado con `OK (1 test)`.
 - Estos tests existentes comprueban la utilidad de contraseñas y los ejemplos del proyecto; el acceso a pantallas diferentes se ha comprobado mediante la prueba manual registrada arriba.
 - Se ha ejecutado `git diff --check`, sin errores de formato. Git ha mostrado avisos de conversión de finales de línea LF/CRLF.
+
+## Ticket 12 — Listado de clases y consulta de inscritos del administrador
+
+Fecha del registro: 08/10/2026.
+
+### Trabajo realizado
+
+- Se han creado `GestionClasesActivity.java`, `activity_gestion_clases.xml` e `item_clase_admin.xml` para mostrar las clases reales de Room en una lista vertical desplazable.
+- Se ha conectado el botón `GESTIONAR CLASES` de `InicioAdminActivity` con el listado mediante un `Intent` que pasa `idUsuario`.
+- El listado consulta `ClaseDao.obtenerTodas` y muestra nombre, fecha, hora, capacidad, inscritos y plazas disponibles de cada clase. Los inscritos se cuentan con `ReservaDao.contarPorClase`; las plazas disponibles se calculan como capacidad menos número de reservas.
+- Cada clase incluye `VER INSCRITOS`, que abre `InscritosClaseActivity` pasando `idUsuario` e `idClase` mediante un `Intent`.
+- Se han creado `InscritosClaseActivity.java` y `activity_inscritos_clase.xml`. La pantalla consulta la clase con `ClaseDao.buscarPorId` y sus usuarios inscritos con `ReservaDao.obtenerUsuariosInscritos`.
+- Se muestran únicamente clientes inscritos, con nombre, email y teléfono cuando no está vacío. Si no hay clientes inscritos, se muestra `No hay inscritos`.
+- Ambas pantallas comprueban los identificadores recibidos y consultan `UsuarioDao.buscarPorId` para validar que el usuario existe y es administrador antes de cargar los datos. Si no cumple esa condición, muestran un mensaje y se cierran. La consulta de inscritos también comprueba que la clase exista.
+- Ambas pantallas cargan y refrescan los datos en `onResume` y mantienen `VOLVER` con `finish()`.
+- Las operaciones Room se ejecutan con `ExecutorService` y la interfaz se actualiza con `runOnUiThread`.
+- Se han registrado las dos Activities como internas en `AndroidManifest.xml` y añadido sus textos a `strings.xml`.
+- Se han reutilizado los DAO existentes, sin modificar entidades, estructura de base de datos, dependencias ni lógica de reservas. No se han implementado creación, edición o eliminación de clases.
+
+### Pruebas manuales realizadas en el emulador
+
+- Se ha iniciado sesión con el administrador de demostración y abierto el listado desde `GESTIONAR CLASES`.
+- Yoga se ha mostrado con fecha `12/10/2026`, hora `18:00`, capacidad 15, un inscrito y 14 plazas disponibles.
+- Se ha abierto `VER INSCRITOS` y se ha mostrado `Cliente de demostración` con email `cliente@gymmanager.test`. No se ha mostrado teléfono, ya que el cliente de demostración lo tiene vacío.
+- `VOLVER` desde inscritos ha regresado al listado, que ha vuelto a mostrar los datos de Yoga; `VOLVER` desde el listado ha regresado a `InicioAdminActivity`.
+
+Estas comprobaciones no han creado ni cancelado reservas.
+
+### Pendiente de prueba manual
+
+- Clase sin inscritos y mensaje `No hay inscritos`.
+- Visualización de un cliente inscrito con teléfono informado.
+- Rechazo de acceso con un usuario cliente en ambas pantallas.
+- Identificadores ausentes o de un usuario o clase inexistentes.
+- Listado con varias clases y listado sin clases.
+- Refresco tras cambios en las reservas mientras se navega entre pantallas.
+
+### Revisión para el cierre
+
+- Se ha revisado el diff completo, incluidos los archivos nuevos, y se ha confirmado que únicamente contiene el Ticket 12 y la actualización de este diario. Durante el cierre no se ha añadido funcionalidad ni refactorizado el código.
+- Se han ejecutado `:app:assembleDebug`, `:app:testDebugUnitTest` con `--rerun` y `:app:assembleDebugAndroidTest` mediante el Gradle Wrapper y el JDK de Android Studio. La ejecución ha terminado con `BUILD SUCCESSFUL`; la compilación ha reutilizado los archivos vigentes (`UP-TO-DATE`).
+- Los informes XML confirman cuatro pruebas unitarias superadas, sin fallos, errores ni pruebas omitidas.
+- Se han instalado los APK con `adb install -r`, conservando los datos del emulador, y se ha ejecutado el test instrumentado existente mediante `am instrument`. El resultado ha sido `OK (1 test)`.
+- Estas pruebas existentes comprueban la utilidad de contraseñas y los ejemplos del proyecto; no automatizan el listado de clases, la consulta de inscritos ni la validación del rol administrador. Las pruebas manuales y los casos pendientes se han registrado por separado.
+- Se ha ejecutado `git diff --check`, sin errores de formato. Git ha mostrado avisos de conversión de finales de línea LF/CRLF.
+- No se han encontrado errores en la compilación ni en los tests ejecutados durante el cierre.

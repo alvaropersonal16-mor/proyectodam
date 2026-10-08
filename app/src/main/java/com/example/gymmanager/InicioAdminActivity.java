@@ -1,5 +1,6 @@
 package com.example.gymmanager;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.Toast;
@@ -30,9 +31,11 @@ public class InicioAdminActivity extends AppCompatActivity {
         Button botonGestionarClases = findViewById(R.id.botonGestionarClases);
         Button botonClientes = findViewById(R.id.botonClientes);
 
-        botonGestionarClases.setOnClickListener(v ->
-                Toast.makeText(this, R.string.gestionar_clases_pendiente,
-                        Toast.LENGTH_SHORT).show());
+        botonGestionarClases.setOnClickListener(v -> {
+            Intent intent = new Intent(InicioAdminActivity.this, GestionClasesActivity.class);
+            intent.putExtra("idUsuario", idUsuario);
+            startActivity(intent);
+        });
         botonClientes.setOnClickListener(v ->
                 Toast.makeText(this, R.string.clientes_pendiente,
                         Toast.LENGTH_SHORT).show());
