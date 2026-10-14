@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Espacios y radios comunes para que todas las pantallas sigan las mismas medidas. -->
+    <dimen name="espacio_pequeno">8dp</dimen>
+    <dimen name="espacio_medio">16dp</dimen>
+    <dimen name="espacio_grande">24dp</dimen>
+    <dimen name="radio_tarjeta">16dp</dimen>
+    <dimen name="tamano_icono">24dp</dimen>
+</resources>

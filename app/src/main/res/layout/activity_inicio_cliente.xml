@@ -16,11 +16,8 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:text="GYMMANAGER"
-            android:textColor="@color/color_titulo"
-            android:textSize="30sp"
-            android:textStyle="bold" />
+            style="@style/Texto.Marca"
+            android:text="GYMMANAGER" />
 
         <TextView
             android:id="@+id/textoSaludo"

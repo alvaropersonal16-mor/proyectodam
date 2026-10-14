@@ -3,6 +3,13 @@
     <style name="Base.Theme.GymManager" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/color_primario</item>
         <item name="colorOnPrimary">@color/color_sobre_primario</item>
+        <item name="colorPrimaryContainer">@color/color_primario_contenedor</item>
+        <item name="colorOnPrimaryContainer">@color/color_sobre_primario_contenedor</item>
+        <item name="colorSecondaryContainer">@color/color_primario_contenedor</item>
+        <item name="colorOnSecondaryContainer">@color/color_sobre_primario_contenedor</item>
+        <item name="colorError">@color/color_error</item>
+        <item name="colorOnError">@color/color_sobre_error</item>
+        <item name="colorOutline">@color/color_borde</item>
         <item name="android:windowAnimationStyle">@style/AnimacionPantallas</item>
     </style>
 

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Versión redonda para Android 7.1. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="48dp"
+        android:height="48dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/icono_fondo" />
+        </shape>
+    </item>
+    <item
+        android:width="48dp"
+        android:height="48dp"
+        android:bottom="11dp"
+        android:drawable="@drawable/ic_marca"
+        android:left="11dp"
+        android:right="11dp"
+        android:top="11dp" />
+</layer-list>

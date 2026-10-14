@@ -3,7 +3,14 @@
     <!-- Mismos nombres que en values/colors.xml, con tonos claros para que contrasten sobre fondo oscuro. -->
     <color name="color_primario">#D0BCFF</color>
     <color name="color_sobre_primario">#381E72</color>
+    <color name="color_primario_contenedor">#4F378B</color>
+    <color name="color_sobre_primario_contenedor">#EADDFF</color>
+    <color name="color_error">#F2B8B5</color>
+    <color name="color_sobre_error">#601410</color>
+    <color name="color_exito">#8BD79A</color>
     <color name="color_titulo">#D0BCFF</color>
     <color name="fondo_tarjeta">#2B2930</color>
+    <color name="texto_secundario">#CAC4D0</color>
+    <color name="color_borde">#938F99</color>
     <color name="texto_aviso">#FFB4AB</color>
 </resources>

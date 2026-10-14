@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Estilos reutilizables de GymManager. Se aplican en los layouts con style="@style/...". -->
+<resources>
+
+    <!-- ===== Textos ===== -->
+
+    <!-- Estilo base: "Texto.Marca", "Texto.Normal"... heredan de él por su nombre. -->
+    <style name="Texto" />
+
+    <!-- Nombre de la aplicación en la cabecera de las pantallas. -->
+    <style name="Texto.Marca">
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/color_titulo</item>
+        <item name="android:textSize">30sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Título de cada pantalla: "Clases", "Mis reservas"... -->
+    <style name="Texto.TituloPantalla">
+        <item name="android:textSize">26sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Título dentro de una tarjeta: nombre de la clase o del cliente. -->
+    <style name="Texto.TituloTarjeta">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Texto principal de la aplicación. -->
+    <style name="Texto.Normal">
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <!-- Datos de apoyo: fecha, hora, correo... -->
+    <style name="Texto.Secundario">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/texto_secundario</item>
+    </style>
+
+    <!-- Etiquetas de estado. Cada variante solo cambia el color. -->
+    <style name="Texto.Estado">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/color_primario</item>
+    </style>
+
+    <style name="Texto.Estado.Exito">
+        <item name="android:textColor">@color/color_exito</item>
+    </style>
+
+    <style name="Texto.Estado.Aviso">
+        <item name="android:textColor">@color/color_error</item>
+    </style>
+
+    <!-- ===== Botones (estilos de Material3 incluidos en la librería Material) ===== -->
+
+    <!-- Acción principal de la pantalla: relleno morado. -->
+    <style name="Boton.Principal" parent="Widget.Material3.Button" />
+
+    <!-- Acción secundaria: fondo lila suave. -->
+    <style name="Boton.Secundario" parent="Widget.Material3.Button.TonalButton" />
+
+    <!-- Acción destructiva: borde y texto rojos. -->
+    <style name="Boton.Peligroso" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:textColor">@color/color_error</item>
+        <item name="strokeColor">@color/color_error</item>
+    </style>
+
+    <!-- Navegación (por ejemplo VOLVER): solo texto, sin aspecto de acción principal. -->
+    <style name="Boton.Navegacion" parent="Widget.Material3.Button.TextButton" />
+
+    <!-- ===== Tarjetas (preparado para el Ticket 23) ===== -->
+
+    <style name="Tarjeta" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">@color/fondo_tarjeta</item>
+        <item name="cardCornerRadius">@dimen/radio_tarjeta</item>
+        <item name="contentPadding">@dimen/espacio_medio</item>
+    </style>
+</resources>

@@ -4,9 +4,29 @@
     <color name="white">#FFFFFFFF</color>
 
     <!-- Colores de la aplicación en modo claro. values-night/colors.xml tiene los del modo oscuro. -->
+
+    <!-- Acción principal: botones rellenos y elementos destacados. -->
     <color name="color_primario">#4A148C</color>
     <color name="color_sobre_primario">#FFFFFF</color>
+
+    <!-- Acción secundaria: botones tonales y elementos seleccionados (por ejemplo, un día del calendario). -->
+    <color name="color_primario_contenedor">#EADDFF</color>
+    <color name="color_sobre_primario_contenedor">#21005D</color>
+
+    <!-- Acciones destructivas: eliminar o cancelar. -->
+    <color name="color_error">#B3261E</color>
+    <color name="color_sobre_error">#FFFFFF</color>
+
+    <!-- Estados positivos: plazas disponibles o reserva confirmada. -->
+    <color name="color_exito">#1E6B2F</color>
+
+    <!-- Superficies y textos. -->
     <color name="color_titulo">#4A148C</color>
     <color name="fondo_tarjeta">#F2F2F2</color>
+    <color name="texto_secundario">#49454F</color>
+    <color name="color_borde">#79747E</color>
     <color name="texto_aviso">#B00020</color>
+
+    <!-- Fondo del icono de la aplicación (igual en los dos modos). -->
+    <color name="icono_fondo">#4A148C</color>
 </resources>

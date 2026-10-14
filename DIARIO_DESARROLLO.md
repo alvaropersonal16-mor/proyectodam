@@ -909,3 +909,73 @@ Se navegó por la aplicación con `adb` y se tomaron capturas, sin guardar, elim
 - Pulsar "Sí, cancelar" con una reserva temporal y comprobar que aparece "Reserva cancelada" y desaparece la fila.
 - Estado vacío de Mis reservas: mensaje "No tienes reservas" con margen.
 - Mis reservas en orientación horizontal.
+
+## Ticket 22 — Identidad visual y recursos de GymManager
+
+Fecha del registro: 14/10/2026.
+
+### Objetivo
+
+Crear una identidad visual coherente con Material3 (colores, estilos de texto, botones y tarjetas, e icono propio) y dejar preparados los recursos para el rediseño de las pantallas, sin modificar Java, Room, DAO, lógica de negocio ni ids, y sin añadir dependencias.
+
+### Colores
+
+- `values/colors.xml` y `values-night/colors.xml` definen una paleta semántica con los mismos nombres en ambos modos:
+  - Acción principal: `color_primario` (`#4A148C` en claro, `#D0BCFF` en oscuro) y `color_sobre_primario`.
+  - Acción secundaria y selección: `color_primario_contenedor` y `color_sobre_primario_contenedor`.
+  - Acciones destructivas: `color_error` (`#B3261E` en claro, `#F2B8B5` en oscuro para mantener el contraste) y `color_sobre_error`.
+  - Estado positivo: `color_exito`. Texto secundario: `texto_secundario`. Bordes: `color_borde`. Fondo del icono: `icono_fondo`.
+  - Se conservan `color_titulo`, `fondo_tarjeta` y `texto_aviso`, ya utilizados.
+- `values/themes.xml` asigna estos colores a los atributos de Material3 (`colorPrimary`, `colorPrimaryContainer`, `colorSecondaryContainer`, `colorError`, `colorOutline` y sus colores "sobre").
+
+### Estilos reutilizables
+
+- Nuevo `values/styles.xml`:
+  - Textos: `Texto.Marca`, `Texto.TituloPantalla`, `Texto.TituloTarjeta`, `Texto.Normal`, `Texto.Secundario` y `Texto.Estado` con las variantes `.Exito` y `.Aviso`.
+  - Botones basados en los estilos de Material3: `Boton.Principal` (relleno), `Boton.Secundario` (tonal), `Boton.Peligroso` (borde y texto rojos) y `Boton.Navegacion` (solo texto).
+  - `Tarjeta`: `MaterialCardView` con esquinas y padding comunes.
+- Nuevo `values/dimens.xml` con espacios (8, 16 y 24 dp), radio de tarjeta y tamaño de icono.
+- Aplicados en este ticket: `Texto.Marca` en el título "GYMMANAGER" de 9 pantallas (sustituye 4 atributos repetidos) y `Boton.Navegacion` en los 7 botones `VOLVER`, que pasan a ser botones de texto discretos. El resto de estilos se aplicarán en los tickets siguientes, añadiendo `style="@style/..."` en los layouts.
+
+### Icono de la aplicación
+
+- Mancuerna blanca sobre fondo morado, en formato vectorial (icono "fitness_center" de Material Icons, licencia Apache 2.0) en `drawable/ic_marca.xml`.
+- Android 8.0 o superior: icono adaptativo en `mipmap-anydpi-v26` (fondo `@color/icono_fondo`, primer plano `ic_launcher_foreground.xml` con la mancuerna en la zona segura central y versión monocroma para los iconos temáticos).
+- Android 7.0 y 7.1: `mipmap-anydpi/ic_launcher.xml` e `ic_launcher_round.xml`, formados por una forma morada y la mancuerna.
+- Se eliminan los 10 archivos `.webp` y `ic_launcher_background.xml` de la plantilla de Android Studio.
+
+### Recursos preparados para el rediseño
+
+- `ic_qr.xml`, `ic_calendario.xml` e `ic_perfil.xml` (Material Icons, Apache 2.0), con `tint` para adaptarse al modo claro y oscuro, para las futuras pantallas Mi QR, Clases con calendario y Perfil.
+- `fondo_dia_seleccionado.xml` para el día elegido en el futuro calendario semanal compacto.
+- Estas pantallas no se han implementado.
+
+### Incidencia: estilo `Texto.Marca` no encontrado
+
+- Problema: la primera compilación falló con `AAPT: error: resource style/Texto ... not found`.
+- Causa: en Android, un estilo con un nombre como `Texto.Marca` hereda implícitamente de un estilo llamado `Texto`, que no existía. Los estilos `Boton.*` no fallaron porque declaran su `parent` explícitamente.
+- Solución: añadir un estilo base vacío `<style name="Texto" />` en `styles.xml`.
+- En esa ejecución fallida Gradle mostró resultados de tests de una compilación anterior; no se tuvieron en cuenta. Se borraron los informes, se recompiló y se repitieron todas las pruebas con el APK nuevo.
+
+### Pruebas automáticas
+
+- `:app:assembleDebug`, `:app:assembleDebugAndroidTest` y `:app:testDebugUnitTest --rerun`: `BUILD SUCCESSFUL` tras la corrección.
+- Tests unitarios: 11 de 11 superados.
+- Tests instrumentados en `emulator-5554` (`adb install -r` y `am instrument`): `OK (12 tests)`. `gymmanager.db` se conservó.
+- En el cierre se repitieron `:app:assembleDebug` y los 11 tests unitarios, con resultado correcto.
+
+### Comprobaciones visuales realizadas en el emulador (Android 16)
+
+- El icono aparece en el cajón de aplicaciones: mancuerna blanca sobre círculo morado.
+- Detalle de clase en modo claro y oscuro: `VOLVER` como botón de texto y título "GYMMANAGER" legible.
+- Mis reservas en modo claro y oscuro: `VOLVER` discreto y título correcto.
+
+### Pendiente de comprobar (no realizado)
+
+- Pantalla de arranque con el icono (la captura se tomó antes de que apareciera).
+- Icono en Android 7.0 y 7.1 (el emulador disponible es Android 16).
+- Resto de pantallas con `Texto.Marca` y `Boton.Navegacion` aplicados.
+
+### Punto de continuación — Ticket 23
+
+Aplicar los estilos preparados en las listas: tarjetas `MaterialCardView`, nombre destacado y detalles secundarios, botones secundarios y botones peligrosos en rojo para `ELIMINAR` y `CANCELAR RESERVA`, conservando los ids existentes.

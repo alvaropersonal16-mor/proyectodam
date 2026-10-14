@@ -17,6 +17,7 @@
             android:id="@+id/botonVolver"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            style="@style/Boton.Navegacion"
             android:contentDescription="@string/volver_descripcion"
             android:text="@string/volver" />
 
@@ -24,11 +25,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:gravity="center"
-            android:text="@string/titulo_gymmanager"
-            android:textColor="@color/color_titulo"
-            android:textSize="30sp"
-            android:textStyle="bold" />
+            style="@style/Texto.Marca"
+            android:text="@string/titulo_gymmanager" />
 
         <TextView
             android:id="@+id/tituloFormularioClase"
