@@ -17,6 +17,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.gymmanager.datos.GymManagerDatabase;
+import com.example.gymmanager.logica.GestorClases;
 import com.example.gymmanager.modelo.Clase;
 import com.example.gymmanager.modelo.Usuario;
 
@@ -188,7 +189,7 @@ public class GestionClasesActivity extends AppCompatActivity {
             try {
                 GymManagerDatabase baseDatos = GymManagerDatabase.obtenerInstancia(
                         getApplicationContext());
-                mensaje = eliminarEnRoom(baseDatos, idClase);
+                mensaje = GestorClases.eliminarClase(baseDatos, idUsuario, idClase);
             } catch (RuntimeException error) {
                 Log.e("GymManager", "Error al eliminar la clase", error);
                 mensaje = R.string.error_eliminar_clase;
@@ -206,33 +207,6 @@ public class GestionClasesActivity extends AppCompatActivity {
                 }
                 cargarClases();
             });
-        });
-    }
-
-    private int eliminarEnRoom(GymManagerDatabase baseDatos, int idClase) {
-        Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
-        if (usuario == null || !usuario.getEsAdministrador()) {
-            return R.string.acceso_solo_administrador;
-        }
-        if (baseDatos.reservaDao().contarPorClase(idClase) > 0) {
-            return R.string.clase_con_reservas_no_eliminable;
-        }
-
-        // Repite las comprobaciones y borra dentro de la misma transacción.
-        return baseDatos.runInTransaction(() -> {
-            Usuario administrador = baseDatos.usuarioDao().buscarPorId(idUsuario);
-            if (administrador == null || !administrador.getEsAdministrador()) {
-                return R.string.acceso_solo_administrador;
-            }
-            Clase clase = baseDatos.claseDao().buscarPorId(idClase);
-            if (clase == null) {
-                return R.string.clase_no_disponible;
-            }
-            if (baseDatos.reservaDao().contarPorClase(idClase) > 0) {
-                return R.string.clase_con_reservas_no_eliminable;
-            }
-            baseDatos.claseDao().eliminar(clase);
-            return R.string.clase_eliminada;
         });
     }
 

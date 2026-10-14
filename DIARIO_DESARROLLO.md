@@ -779,3 +779,93 @@ Primer paso para cumplir el requisito de la guía oficial de "separación clara 
 ### Punto de continuación — Ticket 20B
 
 Separar de las Activities la lógica de gestión de clases y reservas: trasladar `guardarEnRoom` (`FormularioClaseActivity`), `eliminarEnRoom` (`GestionClasesActivity`) y `reservarEnRoom` (`DetalleClaseActivity`) a clases del paquete `logica` (`GestorClases` y `GestorReservas`), manteniendo las transacciones `runInTransaction`, las comprobaciones de rol dentro de ellas, las reglas actuales y los mismos valores de retorno. Hacerlo en pasos pequeños, compilando y probando después de cada uno.
+
+## Ticket 20B — Separación de la lógica de clases y reservas y pruebas instrumentadas
+
+Fecha del registro: 14/10/2026.
+
+### Objetivo
+
+Completar la separación entre lógica de negocio y presentación iniciada en el Ticket 20A: sacar de las Activities las operaciones de crear, editar y eliminar clases y de reservar, manteniendo exactamente las mismas reglas, transacciones, permisos y mensajes, y comprobarlas con pruebas automatizadas.
+
+### Nuevas clases de lógica
+
+Ambas están en `com.example.gymmanager.logica`, son `final`, tienen constructor privado y métodos `static` (mismo estilo que `ValidacionesClase` y `SeguridadContrasenas`). No crean hilos ni usan vistas: reciben la base de datos y los identificadores, y devuelven el mensaje que mostrará la Activity.
+
+- `GestorClases`:
+  - `guardarClase(baseDatos, idUsuario, idClase, nombre, fecha, hora, capacidad)`: trasladado desde `FormularioClaseActivity.guardarEnRoom`. Si `idClase` es mayor que 0 edita la clase; si no, la crea. Devuelve un `R.string`.
+  - `eliminarClase(baseDatos, idUsuario, idClase)`: trasladado desde `GestionClasesActivity.eliminarEnRoom`. Mantiene la comprobación previa y la repetición de comprobaciones dentro de la transacción. Devuelve un `R.string`.
+- `GestorReservas`:
+  - `reservar(baseDatos, idUsuario, idClase)`: trasladado desde `DetalleClaseActivity.reservarEnRoom`. Devuelve el mismo texto que antes.
+
+### Cambios en las Activities
+
+- `FormularioClaseActivity`, `GestionClasesActivity` y `DetalleClaseActivity` solo cambian la llamada al método trasladado y añaden su import. `DetalleClaseActivity` deja de importar `Reserva`, que ya no utiliza.
+- Las Activities mantienen la lectura de campos, `ExecutorService`, `runOnUiThread`, la captura de errores, `Toast`, botones, `finish()`, la recarga de datos y la navegación.
+- Se comparó automáticamente el código eliminado de cada Activity con el método nuevo: es el mismo, salvo la sangría y los identificadores, que ahora llegan como parámetros.
+
+### Transacciones, aforo y permisos
+
+- Los tres `runInTransaction` están ahora en `GestorClases` (2) y `GestorReservas` (1), con todas sus comprobaciones dentro. No queda ninguno en las Activities.
+- Se conservan el orden de las comprobaciones (usuario, clase, rol, duplicado y aforo con `>=`), la comprobación de administrador al guardar y eliminar, el rechazo de reservas de administradores, el bloqueo de capacidad inferior a los inscritos y el bloqueo de eliminación de clases con reservas.
+- Los valores de retorno no cambian, por lo que las comparaciones de las Activities (por ejemplo `R.string.clase_creada`) siguen funcionando.
+- No se han modificado Room, entidades, DAO, esquema, interfaz, textos ni dependencias.
+
+### Segundo cliente de demostración
+
+- Se añade `Cliente Pruebas` (`cliente2@gymmanager.test`, rol cliente) en el callback `onOpen` de `GymManagerDatabase`, reutilizando `crearUsuarioDemoSiNoExiste`: mismo hash PBKDF2 con sal aleatoria y misma comprobación previa del email.
+- Finalidad: probar manualmente reglas que necesitan dos clientes, como intentar reservar una clase completa.
+- Como `onOpen` se ejecuta en cada apertura de la base de datos, el usuario se crea también en instalaciones existentes sin borrar datos, y no se duplica.
+
+### Pruebas instrumentadas
+
+- Nuevos `app/src/androidTest/.../logica/GestorReservasTest.java` (5 tests) y `GestorClasesTest.java` (6 tests), con `AndroidJUnit4`.
+- Cada test crea en `@Before` una base de datos vacía con `Room.inMemoryDatabaseBuilder` y la cierra en `@After`. No utilizan `gymmanager.db` ni los datos de demostración, y los tests no dependen entre sí.
+- Los usuarios de prueba se crean sin hash ni sal porque estas reglas solo consultan el rol; así se evita el coste de PBKDF2 en cada test.
+- Cada test comprueba el mensaje devuelto y el estado final de la base de datos.
+
+Reglas de negocio verificadas:
+
+1. Un cliente puede reservar una clase con plazas disponibles.
+2. Un cliente no puede reservar dos veces la misma clase.
+3. No se puede reservar una clase con el aforo completo.
+4. Un administrador no puede reservar.
+5. Al reservar, el número de inscritos aumenta correctamente.
+6. Un administrador puede crear una clase.
+7. Un administrador puede editar una clase conservando sus reservas.
+8. No se puede reducir la capacidad por debajo del número de inscritos.
+9. Se puede eliminar una clase sin reservas.
+10. No se puede eliminar una clase con reservas.
+11. Un cliente no puede crear, editar ni eliminar clases.
+
+### Ejecución y resultados
+
+- `:app:assembleDebug`, `:app:assembleDebugAndroidTest` y `:app:testDebugUnitTest --rerun`: `BUILD SUCCESSFUL`.
+- Tests unitarios: 11 superados (`ValidacionesClaseTest` 7, `SeguridadContrasenasTest` 3, `ExampleUnitTest` 1), sin fallos.
+- Tests instrumentados: ejecutados en el emulador `emulator-5554`. No se usó `connectedDebugAndroidTest` porque desinstala la aplicación al terminar y habría borrado `gymmanager.db`. Se instalaron los APK con `adb install -r` (conserva los datos) y se ejecutaron con `adb shell am instrument -w -r com.example.gymmanager.test/androidx.test.runner.AndroidJUnitRunner`. Resultado: `OK (12 tests)` (los 11 nuevos y `ExampleInstrumentedTest`), sin fallos.
+- Después de la ejecución se comprobó con `run-as` que `gymmanager.db` seguía presente en el emulador.
+- En total, 23 pruebas automatizadas superadas.
+
+### Pruebas manuales realizadas por el usuario en el emulador
+
+- Reserva correcta: superada.
+- Reserva duplicada: el botón queda desactivado y no permite duplicar.
+- Clase completa: el segundo cliente no puede reservar la clase "Prueba Aforo" cuando quedan 0 plazas.
+- Creación de clase: superada.
+
+### Pruebas de interfaz pendientes (no realizadas)
+
+- Administrador en el detalle de una clase: texto "Solo clientes pueden reservar" y botón desactivado.
+- Edición de una clase desde el formulario: mensaje, datos actualizados en el listado y reservas conservadas.
+- Reducción de capacidad por debajo de los inscritos desde el formulario: mensaje de error y el formulario no se cierra.
+- Eliminación desde el listado de una clase sin reservas y de otra con reservas.
+- Validaciones del formulario (Ticket 20A): nombre vacío, fecha u hora sin elegir y capacidad 0.
+
+### Explicación para la memoria
+
+La aplicación separa ahora dos responsabilidades:
+
+- Las Activities (presentación) se encargan de la pantalla: leen lo que escribe el usuario, muestran mensajes, activan botones y navegan. También lanzan las operaciones en un hilo secundario para no bloquear la interfaz.
+- El paquete `logica` (lógica de negocio) contiene las reglas del gimnasio: qué datos de una clase son válidos (`ValidacionesClase`), quién puede crear, editar o eliminar clases y cuándo (`GestorClases`), y cuándo se puede reservar (`GestorReservas`). Estas clases no conocen las pantallas.
+
+Ventajas: las reglas están en un único sitio, se pueden reutilizar desde cualquier pantalla y se han podido comprobar con pruebas automáticas (unitarias para las validaciones e instrumentadas con una base de datos en memoria para las reglas que usan Room). Se ha logrado con clases Java sencillas, sin MVVM, MVP, Repository ni dependencias nuevas.

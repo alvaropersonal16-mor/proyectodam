@@ -16,6 +16,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.gymmanager.datos.GymManagerDatabase;
+import com.example.gymmanager.logica.GestorClases;
 import com.example.gymmanager.logica.ValidacionesClase;
 import com.example.gymmanager.modelo.Clase;
 import com.example.gymmanager.modelo.Usuario;
@@ -178,7 +179,8 @@ public class FormularioClaseActivity extends AppCompatActivity {
             try {
                 GymManagerDatabase baseDatos = GymManagerDatabase.obtenerInstancia(
                         getApplicationContext());
-                mensaje = guardarEnRoom(baseDatos, nombre, fecha, hora, capacidad);
+                mensaje = GestorClases.guardarClase(baseDatos, idUsuario, idClase,
+                        nombre, fecha, hora, capacidad);
             } catch (RuntimeException error) {
                 Log.e("GymManager", "Error al guardar la clase", error);
                 mensaje = R.string.error_guardar_clase;
@@ -199,39 +201,6 @@ public class FormularioClaseActivity extends AppCompatActivity {
                 botonGuardar.setText(R.string.guardar_clase);
                 botonGuardar.setEnabled(true);
             });
-        });
-    }
-
-    private int guardarEnRoom(GymManagerDatabase baseDatos, String nombre, String fecha,
-                              String hora, int capacidad) {
-        return baseDatos.runInTransaction(() -> {
-            Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
-            if (usuario == null || !usuario.getEsAdministrador()) {
-                return R.string.acceso_solo_administrador;
-            }
-            Clase clase;
-            if (idClase > 0) {
-                clase = baseDatos.claseDao().buscarPorId(idClase);
-                if (clase == null) {
-                    return R.string.clase_no_disponible;
-                }
-                if (capacidad < baseDatos.reservaDao().contarPorClase(idClase)) {
-                    return R.string.capacidad_inferior_inscritos;
-                }
-            } else {
-                clase = new Clase();
-            }
-            clase.setNombre(nombre);
-            clase.setFecha(fecha);
-            clase.setHora(hora);
-            clase.setCapacidad(capacidad);
-            if (idClase > 0) {
-                // Conserva el ID y las reservas; no sustituye ni elimina el registro.
-                baseDatos.claseDao().actualizar(clase);
-                return R.string.clase_actualizada;
-            }
-            baseDatos.claseDao().insertar(clase);
-            return R.string.clase_creada;
         });
     }
 

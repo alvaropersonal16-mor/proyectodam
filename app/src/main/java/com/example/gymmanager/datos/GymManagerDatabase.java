@@ -47,6 +47,9 @@ public abstract class GymManagerDatabase extends RoomDatabase {
                             "admin@gymmanager.test", "Admin123!", true);
                     crearUsuarioDemoSiNoExiste(baseDatos, "Cliente de demostración",
                             "cliente@gymmanager.test", "Cliente123!", false);
+                    // Segundo cliente para probar reservas entre varios usuarios.
+                    crearUsuarioDemoSiNoExiste(baseDatos, "Cliente Pruebas",
+                            "cliente2@gymmanager.test", "Cliente123!", false);
                 }
             }).build();
         }
