@@ -112,6 +112,10 @@ public class MainActivity extends AppCompatActivity {
             botonIniciarSesion.setEnabled(true);
             botonIniciarSesion.setText("INICIAR SESIÓN");
             Toast.makeText(this, mensajeResultado, Toast.LENGTH_SHORT).show();
+            if (debeAbrirInicioAdmin || debeAbrirInicioCliente) {
+                // Al volver atrás al login, la contraseña ya no aparece escrita.
+                campoContrasena.setText("");
+            }
             if (debeAbrirInicioAdmin) {
                 Intent intent = new Intent(MainActivity.this, InicioAdminActivity.class);
                 intent.putExtra("idUsuario", idUsuarioResultado);

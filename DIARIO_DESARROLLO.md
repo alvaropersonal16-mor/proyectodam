@@ -630,3 +630,58 @@ Fecha del registro: 14/10/2026.
 ### Punto de continuación
 
 Revisar los requisitos del Proyecto Intermodular para identificar qué falta antes de preparar la memoria, las pruebas y la entrega final.
+
+## Ticket 17 — Correcciones de navegación y login
+
+Fecha del registro: 14/10/2026.
+
+### Correcciones implementadas
+
+- Detectadas en la auditoría del proyecto realizada tras el Ticket 16.
+- `activity_mis_reservas.xml`: se elimina el botón `MIS RESERVAS` que aparecía dentro de la propia pantalla de reservas y no tenía ninguna función. `MisReservasActivity` no lo referenciaba; el botón `botonMisReservas` de `activity_inicio_cliente.xml`, usado por `InicioClienteActivity`, se mantiene.
+- `MainActivity`: tras un inicio de sesión correcto (cliente o administrador) se vacía `campoContrasena` antes de abrir la pantalla correspondiente. Así, al volver atrás al login la contraseña no aparece escrita. Si el login falla, la contraseña no se borra para poder corregirla.
+- No se han modificado Room, entidades, DAO, dependencias ni otras pantallas.
+
+### Pruebas automáticas
+
+- `:app:assembleDebug` y `:app:testDebugUnitTest --rerun`: `BUILD SUCCESSFUL`.
+- Informes XML: `ExampleUnitTest` (1 prueba) y `SeguridadContrasenasTest` (3 pruebas), sin fallos, errores ni omitidas.
+- Búsqueda en el código: la única referencia Java a `R.id.botonMisReservas` es la de `InicioClienteActivity`.
+
+### Pruebas manuales pendientes (no realizadas)
+
+- Mis reservas sin el botón duplicado; `VOLVER` y `CANCELAR RESERVA` siguen funcionando.
+- Login de cliente y de administrador, volver atrás: el email se conserva y la contraseña aparece vacía.
+- Login con contraseña incorrecta: mensaje de error y la contraseña se conserva.
+- Nuevo inicio de sesión tras volver al login.
+
+## Requisitos oficiales identificados
+
+Fuente: guía de Universae "Estructura básica del proyecto intermodular — Línea 2: Desarrollo de una aplicación", proporcionada por el usuario el 14/10/2026. Se resumen sin añadir requisitos que no aparezcan en ella.
+
+### Obligatorios (la guía indica suspenso si faltan)
+
+- Apartado 5 de la memoria (Contenidos): mockups, wireframes o prototipos de la interfaz; explicación de componentes (clases, métodos, estructura de carpetas); justificación de decisiones de diseño; descripción de las funciones; diagrama entidad-relación con un mínimo de 3 tablas relacionadas; diagrama de casos de uso con sus descripciones.
+- Anexo I, manual de instalación/despliegue (pasos y requisitos de los equipos), y Anexo II, manual de usuario.
+
+### Exigidos por la guía
+
+- Código adjuntado mediante enlace a un repositorio con visibilidad pública (Google Drive o GitHub).
+- Requisitos generales mínimos de la aplicación: Java/Kotlin en móvil; interfaz XML con componentes nativos y eventos de usuario; almacenamiento adecuado con la estructura de datos definida y documentada; proyecto bien estructurado con separación clara entre lógica de negocio y presentación; navegación coherente; experiencia intuitiva, accesible y visualmente coherente, con animaciones, transiciones y estilos; seguridad (almacenamiento seguro, autenticación, protección frente a vulnerabilidades comunes); rendimiento y adaptación a distintos tamaños de pantalla y orientaciones. La guía indica que estos requisitos pueden verse afectados por la naturaleza del proyecto, y que las funcionalidades no implementadas deben describirse y justificarse en la memoria.
+- Estructura de la memoria: Resumen (300-500 palabras y 4-5 palabras clave), Abstract, Introducción (con análisis de mercado), Descripción y objetivos, Contenidos, Metodología y planificación (ciclo de vida, tareas, tabla de tiempos por fase con horas, control de versiones y copias de seguridad), Desarrollo (tecnologías y versiones, requisitos funcionales y no funcionales, diagrama de clases, diario de desarrollo, estructura de carpetas, pruebas y resultados), Conclusiones y proyección a futuro, Bibliografía y Anexos.
+
+### Recomendados o valorados
+
+- Uso de patrones arquitectónicos como MVVM o MVP en móvil ("se valorará"). El proyecto no los utiliza por decisión recogida en `AGENTS.md`; deberá justificarse en la memoria.
+- Bibliografía siguiendo las normas de un manual de publicación ("se recomienda").
+
+### Pendientes identificados respecto a la guía
+
+- Revisar la separación entre lógica de negocio y presentación: actualmente las reglas de reservas, aforo y validaciones están dentro de las Activities. Decidir si se justifica en la memoria o se aplica un ajuste sencillo, sin cambiar la arquitectura sin consultarlo.
+- Revisar los requisitos de experiencia de usuario (animaciones, transiciones, accesibilidad) y de adaptación a orientaciones y tamaños de pantalla.
+- Preparar mockups, diagrama de casos de uso, diagrama de clases, requisitos funcionales y no funcionales, y los anexos obligatorios. El diagrama entidad-relación se realizó en diagrams.net (Ticket 2) pero no está en el repositorio.
+- Comprobar que el repositorio de GitHub tiene visibilidad pública antes de la entrega.
+
+### Punto de continuación
+
+Revisar el plan de tickets de la auditoría con estos requisitos oficiales y decidir el siguiente ticket.
