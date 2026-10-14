@@ -2,7 +2,9 @@ package com.example.gymmanager;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.widget.Button;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -11,9 +13,17 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.gymmanager.datos.GymManagerDatabase;
+import com.example.gymmanager.modelo.Usuario;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 public class InicioAdminActivity extends AppCompatActivity {
 
+    private final ExecutorService ejecutorDatos = Executors.newSingleThreadExecutor();
     private int idUsuario;
+    private TextView textoSaludo;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -28,6 +38,7 @@ public class InicioAdminActivity extends AppCompatActivity {
             return;
         }
 
+        textoSaludo = findViewById(R.id.textoSaludo);
         Button botonGestionarClases = findViewById(R.id.botonGestionarClases);
         Button botonClientes = findViewById(R.id.botonClientes);
 
@@ -48,5 +59,47 @@ public class InicioAdminActivity extends AppCompatActivity {
                     barrasSistema.right, barrasSistema.bottom);
             return insets;
         });
+        cargarSaludo();
+    }
+
+    private void cargarSaludo() {
+        ejecutorDatos.execute(() -> {
+            try {
+                GymManagerDatabase baseDatos = GymManagerDatabase.obtenerInstancia(
+                        getApplicationContext());
+                Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
+                if (usuario == null || !usuario.getEsAdministrador()) {
+                    runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        Toast.makeText(this, R.string.acceso_solo_administrador,
+                                Toast.LENGTH_SHORT).show();
+                        finish();
+                    });
+                    return;
+                }
+
+                String nombre = usuario.getNombre();
+                String saludo = nombre == null || nombre.trim().isEmpty()
+                        ? getString(R.string.saludo_generico)
+                        : getString(R.string.saludo_usuario, nombre.trim());
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    textoSaludo.setText(saludo);
+                });
+            } catch (RuntimeException error) {
+                // Si falla Room se conserva el saludo genérico del layout.
+                Log.e("GymManager", "Error al cargar el saludo del administrador", error);
+            }
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        ejecutorDatos.shutdown();
+        super.onDestroy();
     }
 }

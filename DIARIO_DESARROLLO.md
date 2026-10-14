@@ -597,3 +597,36 @@ Fecha del registro: 14/10/2026.
 ### Punto de continuación — Ticket 16
 
 Propuesta: mostrar el nombre real del cliente en su pantalla de inicio, sustituyendo el saludo fijo `Hola Álvaro` de `activity_inicio_cliente.xml`. Pendiente de implementar.
+
+## Ticket 16 — Saludos personalizados por usuario
+
+Fecha del registro: 14/10/2026.
+
+### Funcionalidades implementadas
+
+- `InicioClienteActivity` sustituye el saludo fijo `Hola Álvaro` por `Hola [nombre]`. Reutiliza el `Usuario` que ya se consultaba con `UsuarioDao.buscarPorId` para validar el rol en `cargarClases()`, por lo que no se añade ninguna consulta. El saludo se actualiza en el mismo `runOnUiThread` que el listado de clases.
+- `InicioAdminActivity` consulta el usuario con `UsuarioDao.buscarPorId` en un `ExecutorService` (`cargarSaludo()`). Si no existe o no es administrador, muestra `acceso_solo_administrador` y cierra la pantalla. Si es administrador, muestra `Hola [nombre]`. Si Room falla, se conserva el texto del layout `Bienvenido, administrador` y se registra el error en el log.
+- Si el nombre es `null` o está vacío, se muestra el saludo genérico `Hola`.
+- Los `TextView` del saludo tienen el id `textoSaludo`. Se añaden los textos `saludo_usuario` (`Hola %1$s`) y `saludo_generico` (`Hola`) en `strings.xml`. Ya no hay nombres escritos directamente en el código ni en los layouts.
+- Archivos modificados: `InicioClienteActivity.java`, `InicioAdminActivity.java`, `activity_inicio_cliente.xml`, `activity_inicio_admin.xml`, `strings.xml`.
+- No se han modificado los DAO, las entidades, el esquema de Room ni las dependencias.
+
+### Pruebas automáticas
+
+- `:app:assembleDebug` y `:app:testDebugUnitTest --rerun`: `BUILD SUCCESSFUL`.
+- Informes XML: `ExampleUnitTest` (1 prueba) y `SeguridadContrasenasTest` (3 pruebas), sin fallos, errores ni omitidas.
+- Los tests existentes no cubren los saludos; no se han añadido tests nuevos.
+- El caso de nombre vacío se ha revisado en el código, pero no se ha probado en ejecución.
+
+### Pruebas manuales pendientes (no realizadas)
+
+- Inicio de cliente: el saludo muestra su nombre real.
+- Inicio con otro cliente: el saludo cambia.
+- Inicio de administrador: el saludo muestra su nombre y `GESTIONAR CLASES` y `CLIENTES` siguen funcionando.
+- Listado de clases, `VER CLASE`, reserva, `MIS RESERVAS` y `VOLVER` siguen funcionando en el cliente.
+- Giro de pantalla en ambos inicios.
+- Usuario con nombre vacío (solo en una BD de prueba): debe mostrar `Hola` sin errores.
+
+### Punto de continuación
+
+Revisar los requisitos del Proyecto Intermodular para identificar qué falta antes de preparar la memoria, las pruebas y la entrega final.

@@ -12,6 +12,8 @@
     <string name="login_correcto_administrador">Login correcto - Administrador</string>
     <string name="error_inicio_sesion">No se ha podido iniciar sesión. Inténtalo de nuevo.</string>
     <string name="bienvenida_administrador">Bienvenido, administrador</string>
+    <string name="saludo_usuario">Hola %1$s</string>
+    <string name="saludo_generico">Hola</string>
     <string name="gestionar_clases">GESTIONAR CLASES</string>
     <string name="clientes">CLIENTES</string>
     <string name="gestionar_clases_pendiente">Gestión de clases pendiente de implementar</string>

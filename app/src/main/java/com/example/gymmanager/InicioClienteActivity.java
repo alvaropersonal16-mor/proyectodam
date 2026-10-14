@@ -28,6 +28,7 @@ public class InicioClienteActivity extends AppCompatActivity {
 
     private final ExecutorService ejecutorDatos = Executors.newSingleThreadExecutor();
     private int idUsuario;
+    private TextView textoSaludo;
     private TextView textoEstadoClases;
     private LinearLayout listaClases;
 
@@ -45,6 +46,7 @@ public class InicioClienteActivity extends AppCompatActivity {
             return;
         }
 
+        textoSaludo = findViewById(R.id.textoSaludo);
         textoEstadoClases = findViewById(R.id.textoEstadoClases);
         listaClases = findViewById(R.id.listaClases);
 
@@ -93,6 +95,11 @@ public class InicioClienteActivity extends AppCompatActivity {
                     return;
                 }
 
+                String nombre = usuario.getNombre();
+                String saludo = nombre == null || nombre.trim().isEmpty()
+                        ? getString(R.string.saludo_generico)
+                        : getString(R.string.saludo_usuario, nombre.trim());
+
                 List<Clase> clases = baseDatos.claseDao().obtenerTodas();
                 List<Integer> disponiblesPorClase = new ArrayList<>();
                 for (Clase clase : clases) {
@@ -100,7 +107,10 @@ public class InicioClienteActivity extends AppCompatActivity {
                     int inscritos = baseDatos.reservaDao().contarPorClase(clase.getIdClase());
                     disponiblesPorClase.add(clase.getCapacidad() - inscritos);
                 }
-                runOnUiThread(() -> mostrarClases(clases, disponiblesPorClase));
+                runOnUiThread(() -> {
+                    textoSaludo.setText(saludo);
+                    mostrarClases(clases, disponiblesPorClase);
+                });
             } catch (RuntimeException error) {
                 Log.e("GymManager", "Error al cargar las clases del cliente", error);
                 runOnUiThread(() -> {
