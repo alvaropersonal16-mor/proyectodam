@@ -728,3 +728,54 @@ Se valoró usar un tema claro fijo, pero se descartó: todas las Activities llam
 ### Punto de continuación
 
 Antes de implementar el Ticket 20, revisar la separación entre lógica de negocio y presentación señalada en la guía oficial: decidir si se trasladan las validaciones y reglas de reservas y clases a clases Java sencillas o si se justifica en la memoria.
+
+## Ticket 20A — Separación de las validaciones de clases y tests unitarios
+
+Fecha del registro: 14/10/2026.
+
+### Objetivo
+
+Primer paso para cumplir el requisito de la guía oficial de "separación clara entre lógica de negocio y presentación": sacar de `FormularioClaseActivity` las reglas de validación de una clase y cubrirlas con pruebas unitarias, sin cambiar su comportamiento ni utilizar arquitecturas avanzadas.
+
+### Archivos
+
+- Nuevo paquete `com.example.gymmanager.logica`.
+- Nuevo `logica/ValidacionesClase.java`: clase `final` con constructor privado y métodos `static`, con el mismo estilo que `SeguridadContrasenas`.
+  - `fechaValida(String)`: formato `dd/MM/yyyy` y `SimpleDateFormat` estricto (`setLenient(false)`). Código trasladado sin cambios.
+  - `horaValida(String)`: formato `HH:mm` entre `00:00` y `23:59`. Código trasladado sin cambios.
+  - `capacidadValida(int)`: devuelve `true` si la capacidad es mayor que cero; equivale a la condición anterior `capacidad <= 0` negada.
+- Nuevo `app/src/test/.../logica/ValidacionesClaseTest.java` con 7 tests JUnit.
+- Modificado `FormularioClaseActivity.java`: se eliminan los métodos privados `fechaValida` y `horaValida` y los imports `SimpleDateFormat` y `ParseException`; las cinco comprobaciones (selectores de fecha y hora, y validación de fecha, hora y capacidad al guardar) llaman ahora a `ValidacionesClase`.
+
+### Separación entre presentación y lógica
+
+- `ValidacionesClase` contiene solo las reglas: recibe un dato y responde si es válido. No usa vistas, Context ni Room.
+- `FormularioClaseActivity` mantiene lo que corresponde a la pantalla: leer los campos, convertir la capacidad con `Integer.parseInt`, mostrar errores con `setError` y `Toast`, `requestFocus`, el botón `GUARDAR` y la navegación.
+- No se han modificado `guardarEnRoom`, Room, entidades, DAO, mensajes, layouts ni navegación.
+
+### Por qué mejora la arquitectura
+
+- La guía de Universae pide separar la lógica de negocio de la presentación. Ahora las reglas de validación de una clase están en un paquete propio (`logica`) y no dentro de la pantalla.
+- Al no depender de Android, las reglas se pueden comprobar con tests unitarios que se ejecutan en el ordenador, sin emulador.
+- Si otra pantalla necesitara validar una fecha o una capacidad, reutilizaría el mismo método en lugar de copiarlo.
+- Se ha conseguido con una clase Java sencilla, sin MVVM, MVP ni dependencias nuevas.
+
+### Pruebas automáticas
+
+- Antes de trasladar el código se comprobó que los casos pedidos coincidían con el comportamiento existente; no fue necesario cambiar ninguna regla.
+- `ValidacionesClaseTest`: `31/02/2026` inválida, `29/02/2028` válida, `1/1/2026` inválida, `24:00` inválida, `23:59` válida, capacidad `0` y `-1` inválidas, capacidad `1` válida.
+- `:app:assembleDebug` y `:app:testDebugUnitTest --rerun`: `BUILD SUCCESSFUL`.
+- Informes XML: `ValidacionesClaseTest` (7), `SeguridadContrasenasTest` (3) y `ExampleUnitTest` (1). En total 11 tests superados, sin fallos, errores ni omitidos.
+
+### Pruebas manuales pendientes (no realizadas)
+
+- Nombre vacío: error en el campo nombre.
+- Guardar sin fecha o sin hora: error y aviso correspondiente.
+- Capacidad `0` o vacía: error en capacidad.
+- Crear una clase válida con los selectores: se guarda y aparece en el listado.
+- Editar una clase: los selectores se abren con la fecha y hora guardadas.
+- Editar bajando la capacidad por debajo de los inscritos: sigue bloqueado.
+
+### Punto de continuación — Ticket 20B
+
+Separar de las Activities la lógica de gestión de clases y reservas: trasladar `guardarEnRoom` (`FormularioClaseActivity`), `eliminarEnRoom` (`GestionClasesActivity`) y `reservarEnRoom` (`DetalleClaseActivity`) a clases del paquete `logica` (`GestorClases` y `GestorReservas`), manteniendo las transacciones `runInTransaction`, las comprobaciones de rol dentro de ellas, las reglas actuales y los mismos valores de retorno. Hacerlo en pasos pequeños, compilando y probando después de cada uno.

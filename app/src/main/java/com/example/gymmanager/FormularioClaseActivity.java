@@ -16,11 +16,10 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.gymmanager.datos.GymManagerDatabase;
+import com.example.gymmanager.logica.ValidacionesClase;
 import com.example.gymmanager.modelo.Clase;
 import com.example.gymmanager.modelo.Usuario;
 
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -112,7 +111,7 @@ public class FormularioClaseActivity extends AppCompatActivity {
     private void seleccionarFecha() {
         Calendar fecha = Calendar.getInstance();
         String actual = campoFecha.getText().toString();
-        if (fechaValida(actual)) {
+        if (ValidacionesClase.fechaValida(actual)) {
             String[] partes = actual.split("/");
             fecha.set(Integer.parseInt(partes[2]), Integer.parseInt(partes[1]) - 1,
                     Integer.parseInt(partes[0]));
@@ -128,7 +127,7 @@ public class FormularioClaseActivity extends AppCompatActivity {
         int hora = ahora.get(Calendar.HOUR_OF_DAY);
         int minuto = ahora.get(Calendar.MINUTE);
         String actual = campoHora.getText().toString();
-        if (horaValida(actual)) {
+        if (ValidacionesClase.horaValida(actual)) {
             String[] partes = actual.split(":");
             hora = Integer.parseInt(partes[0]);
             minuto = Integer.parseInt(partes[1]);
@@ -137,24 +136,6 @@ public class FormularioClaseActivity extends AppCompatActivity {
             campoHora.setText(String.format(Locale.ROOT, "%02d:%02d", horaElegida, minutoElegido));
             campoHora.setError(null);
         }, hora, minuto, true).show();
-    }
-
-    private boolean fechaValida(String fecha) {
-        if (!fecha.matches("[0-9]{2}/[0-9]{2}/[0-9]{4}")) {
-            return false;
-        }
-        SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy", Locale.ROOT);
-        formato.setLenient(false); // Rechaza fechas como 31/02/2026.
-        try {
-            formato.parse(fecha);
-            return true;
-        } catch (ParseException error) {
-            return false;
-        }
-    }
-
-    private boolean horaValida(String hora) {
-        return hora.matches("([01][0-9]|2[0-3]):[0-5][0-9]");
     }
 
     private void guardarClase() {
@@ -166,12 +147,12 @@ public class FormularioClaseActivity extends AppCompatActivity {
             campoNombre.requestFocus();
             return;
         }
-        if (!fechaValida(fecha)) {
+        if (!ValidacionesClase.fechaValida(fecha)) {
             campoFecha.setError(getString(R.string.fecha_clase_invalida));
             Toast.makeText(this, R.string.fecha_clase_invalida, Toast.LENGTH_SHORT).show();
             return;
         }
-        if (!horaValida(hora)) {
+        if (!ValidacionesClase.horaValida(hora)) {
             campoHora.setError(getString(R.string.hora_clase_invalida));
             Toast.makeText(this, R.string.hora_clase_invalida, Toast.LENGTH_SHORT).show();
             return;
@@ -184,7 +165,7 @@ public class FormularioClaseActivity extends AppCompatActivity {
             campoCapacidad.requestFocus();
             return;
         }
-        if (capacidad <= 0) {
+        if (!ValidacionesClase.capacidadValida(capacidad)) {
             campoCapacidad.setError(getString(R.string.capacidad_clase_invalida));
             campoCapacidad.requestFocus();
             return;
