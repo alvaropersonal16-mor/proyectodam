@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mismos nombres que en values/colors.xml, con tonos claros para que contrasten sobre fondo oscuro. -->
+    <color name="color_primario">#D0BCFF</color>
+    <color name="color_sobre_primario">#381E72</color>
+    <color name="color_titulo">#D0BCFF</color>
+    <color name="fondo_tarjeta">#2B2930</color>
+    <color name="texto_aviso">#FFB4AB</color>
+</resources>

@@ -18,7 +18,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:text="@string/titulo_gymmanager"
-            android:textColor="#4A148C"
+            android:textColor="@color/color_titulo"
             android:textSize="30sp"
             android:textStyle="bold" />
 

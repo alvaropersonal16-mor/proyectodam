@@ -22,7 +22,7 @@
             android:textSize="36sp"
             android:textStyle="bold"
             android:fontFamily="sans-serif-black"
-            android:textColor="#4A148C"/>
+            android:textColor="@color/color_titulo"/>
 
         <TextView
             android:layout_width="match_parent"

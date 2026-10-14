@@ -37,6 +37,7 @@
     <string name="error_cargar_ficha">No se ha podido cargar la ficha. Inténtalo de nuevo.</string>
     <string name="usuario_login_no_recibido">No se ha recibido el usuario del login</string>
     <string name="volver">← VOLVER</string>
+    <string name="volver_descripcion">Volver a la pantalla anterior</string>
     <string name="titulo_clases_admin">Clases</string>
     <string name="titulo_inscritos">Inscritos</string>
     <string name="ver_inscritos">VER INSCRITOS</string>

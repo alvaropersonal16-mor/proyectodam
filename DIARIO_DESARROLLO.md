@@ -685,3 +685,46 @@ Fuente: guía de Universae "Estructura básica del proyecto intermodular — Lí
 ### Punto de continuación
 
 Revisar el plan de tickets de la auditoría con estos requisitos oficiales y decidir el siguiente ticket.
+
+## Ticket 19 — Accesibilidad básica y adaptación visual
+
+Fecha del registro: 14/10/2026.
+
+### Objetivo
+
+Corregir los problemas detectados en la auditoría de la guía oficial (Ticket 18) relacionados con el contraste en modo oscuro, la adaptación a la orientación horizontal, la coherencia de estilos, la accesibilidad básica y las transiciones entre pantallas. Solo se han modificado recursos XML; no se han cambiado Java, Room, entidades, DAO, dependencias ni reglas de negocio.
+
+### Decisión: mantener el tema DayNight
+
+Se valoró usar un tema claro fijo, pero se descartó: todas las Activities llaman a `EdgeToEdge.enable(this)`, que elige el color de los iconos de la barra de estado según el modo del sistema. Con un tema claro fijo y el dispositivo en modo oscuro, los iconos se verían blancos sobre fondo blanco, y corregirlo exigía modificar el Java de todas las Activities. Se ha mantenido `Theme.Material3.DayNight.NoActionBar` con colores propios para cada modo.
+
+### Cambios realizados
+
+- Colores: `values/colors.xml` define `color_primario`, `color_sobre_primario`, `color_titulo`, `fondo_tarjeta` y `texto_aviso` para el modo claro. El nuevo `values-night/colors.xml` define los mismos nombres con tonos adaptados al fondo oscuro (título lila claro `#D0BCFF`, tarjeta `#2B2930`, aviso `#FFB4AB`). Android elige automáticamente el archivo según el modo.
+- Antes, las tarjetas tenían un fondo gris claro fijo (`#F2F2F2`) y el texto tomaba el color claro del tema oscuro, y el título morado `#4A148C` tenía poco contraste sobre fondo oscuro.
+- Tema: `values/themes.xml` asigna `colorPrimary` y `colorOnPrimary`, por lo que los botones usan el morado de la aplicación. Se ha eliminado `values-night/themes.xml`, que redefinía el tema en modo oscuro sin estos valores y los anulaba.
+- Layouts: los colores escritos directamente (`#4A148C`, `#F2F2F2`, `#B00020`) se han sustituido por `@color/...` en los 10 layouts de pantalla y en `item_clase_cliente.xml` e `item_cliente.xml`.
+- Orientación horizontal: `activity_detalle_clase.xml` se ha envuelto en un `ScrollView` para que `RESERVAR` y `VOLVER` sean accesibles en horizontal. Se conservan los mismos IDs que usa `DetalleClaseActivity` (incluido `main`, ahora en el `ScrollView` raíz), los mismos textos y el mismo orden. Se ha ordenado la sangría y retirado `tools:ignore="ExtraText"`.
+- Revisión de otros layouts: el resto de pantallas ya tenía `ScrollView`. `activity_mis_reservas.xml` mantiene la cabecera fija y la lista desplazable; en horizontal la zona de la lista queda reducida y se ha dejado como prueba manual.
+- Accesibilidad: los 7 botones `VOLVER` tienen `contentDescription="@string/volver_descripcion"` ("Volver a la pantalla anterior"), para que el lector de pantalla no lea la flecha. El `VOLVER` de Mis reservas usa ahora `@string/volver` en lugar de un texto escrito en el XML. Los campos ya tenían `hint` o `labelFor` y no hay imágenes sin descripción.
+- Transición: el tema define `android:windowAnimationStyle` con el estilo `AnimacionPantallas`, que usa las animaciones incluidas en Android `@android:anim/fade_in` y `@android:anim/fade_out` al abrir y cerrar pantallas. No requiere código Java ni archivos de animación propios. Si una versión de Android no la aplica, se muestra la transición por defecto.
+- Archivos modificados: `values/colors.xml`, `values/themes.xml`, `values/strings.xml`, `activity_detalle_clase.xml`, `activity_ficha_cliente.xml`, `activity_formulario_clase.xml`, `activity_gestion_clases.xml`, `activity_gestion_clientes.xml`, `activity_inicio_admin.xml`, `activity_inicio_cliente.xml`, `activity_inscritos_clase.xml`, `activity_main.xml`, `activity_mis_reservas.xml`, `item_clase_cliente.xml`, `item_cliente.xml`. Nuevo: `values-night/colors.xml`. Eliminado: `values-night/themes.xml`.
+
+### Pruebas automáticas
+
+- `:app:assembleDebug` y `:app:testDebugUnitTest --rerun`: `BUILD SUCCESSFUL`.
+- Informes XML: `ExampleUnitTest` (1 prueba) y `SeguridadContrasenasTest` (3 pruebas), sin fallos, errores ni omitidas.
+- Comprobaciones sobre el código: los 5 colores existen en `values` y `values-night`; no quedan referencias al tema eliminado; los IDs de `activity_detalle_clase.xml` coinciden con los usados en `DetalleClaseActivity`; `volver_descripcion` aparece en los 7 botones `VOLVER`; no quedan colores hexadecimales en los layouts.
+- La compilación verifica que los recursos existen, pero no el aspecto visual ni el contraste real.
+
+### Pruebas manuales pendientes (no realizadas)
+
+- Modo claro: título morado, botones morados con texto blanco, tarjetas gris claro con texto oscuro en todas las pantallas.
+- Modo oscuro: fondo oscuro, título lila claro legible, tarjetas oscuras con texto claro, aviso `Clase completa` legible e iconos de la barra de estado visibles.
+- Horizontal: desplazamiento hasta `RESERVAR` y `VOLVER` en el detalle; lista y `CANCELAR RESERVA` accesibles en Mis reservas; `GUARDAR` accesible en el formulario con el teclado abierto; login y búsqueda de clientes con el teclado abierto; giro con datos escritos.
+- Transición de fundido al abrir y cerrar pantallas (o transición por defecto) y funcionamiento de todos los `VOLVER`.
+- Opcional con TalkBack: `VOLVER` se anuncia como "Volver a la pantalla anterior".
+
+### Punto de continuación
+
+Antes de implementar el Ticket 20, revisar la separación entre lógica de negocio y presentación señalada en la guía oficial: decidir si se trasladan las validaciones y reglas de reservas y clases a clases Java sencillas o si se justifica en la memoria.
