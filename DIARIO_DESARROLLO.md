@@ -554,3 +554,46 @@ Pendiente de definir. Posibles mejoras:
 
 - Saludo dinámico con el nombre del cliente (el texto `Hola Álvaro` sigue escrito a mano en `activity_inicio_cliente.xml`).
 - Gestión de clientes desde el administrador (buscar usuarios, consultar sus datos y ver sus reservas).
+
+## Ticket 15 — Gestión y consulta de clientes del administrador
+
+Fecha del registro: 14/10/2026.
+
+### Funcionalidades implementadas
+
+- El botón `CLIENTES` de `InicioAdminActivity` abre `GestionClientesActivity` enviando `idUsuario`.
+- `GestionClientesActivity` lista los usuarios que no son administradores con nombre, correo y teléfono si está registrado. Cada fila tiene `VER FICHA`.
+- Buscador por nombre o correo con campo de texto y botón `BUSCAR` (también la tecla de buscar del teclado). Sin texto usa `UsuarioDao.obtenerClientes`; con texto usa `UsuarioDao.buscarClientes`. La lista se recarga en `onResume` conservando el texto escrito.
+- Mensajes para cuando no hay clientes y para cuando la búsqueda no encuentra resultados.
+- `FichaClienteActivity` muestra nombre, correo y teléfono (`No registrado` si no existe) y las clases en las que el cliente está inscrito con nombre, fecha y hora, o `El cliente no tiene reservas`. Las reservas se obtienen con `ReservaDao.obtenerPorUsuario` y cada clase con `ClaseDao.buscarPorId`.
+- Ambas pantallas comprueban en Room que `idUsuario` pertenece a un administrador antes de mostrar datos. La ficha además rechaza ids inexistentes o de administradores.
+- Botones `VOLVER` con `finish()`; datos refrescados en `onResume`; consultas Room en `ExecutorService` y actualización de la interfaz con `runOnUiThread`.
+- No se muestran hashes ni sales de contraseña, y no se permite editar ni eliminar clientes ni cancelar reservas desde el administrador.
+- Archivos nuevos: `GestionClientesActivity.java`, `FichaClienteActivity.java`, `activity_gestion_clientes.xml`, `activity_ficha_cliente.xml`, `item_cliente.xml`. Modificados: `InicioAdminActivity.java`, `AndroidManifest.xml`, `strings.xml` (se sustituye el texto `clientes_pendiente`, ya sin uso).
+- Se han reutilizado los DAO existentes sin cambios. No se han modificado el esquema de Room, la versión de la BD, las entidades ni la lógica de reservas.
+
+### Pruebas automáticas
+
+- `:app:assembleDebug` y `:app:testDebugUnitTest --rerun`: `BUILD SUCCESSFUL`.
+- Informes XML: `ExampleUnitTest` (1 prueba) y `SeguridadContrasenasTest` (3 pruebas), sin fallos, errores ni omitidas.
+- Los tests existentes no cubren las pantallas de clientes; no se han añadido tests nuevos.
+- Revisión del diff: solo archivos del ticket; sin referencias a hash ni sal en las nuevas pantallas.
+
+### Observaciones
+
+- El buscador usa `LIKE` de SQL, por lo que `%` y `_` escritos por el administrador actúan como comodines. No afecta a la seguridad ni a los datos.
+
+### Pruebas manuales pendientes (no realizadas)
+
+- Lista de clientes: solo clientes, con nombre, correo y teléfono si existe.
+- Búsqueda por nombre, por correo, con mayúsculas y minúsculas distintas, sin resultados y con el texto borrado.
+- Ficha de un cliente con reservas, sin reservas y sin teléfono.
+- Reservar como cliente y comprobar la ficha como administrador; cancelar y volver a comprobar.
+- `VOLVER` desde lista y ficha, y conservación del texto de búsqueda.
+- Giro de pantalla en la lista y en la ficha.
+- Mensaje `No hay clientes` sin clientes en la BD.
+- Comprobar que `GESTIONAR CLASES`, el inicio del cliente y `MIS RESERVAS` siguen funcionando.
+
+### Punto de continuación — Ticket 16
+
+Propuesta: mostrar el nombre real del cliente en su pantalla de inicio, sustituyendo el saludo fijo `Hola Álvaro` de `activity_inicio_cliente.xml`. Pendiente de implementar.

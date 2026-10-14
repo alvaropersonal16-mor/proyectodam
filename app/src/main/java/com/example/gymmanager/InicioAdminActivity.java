@@ -36,9 +36,11 @@ public class InicioAdminActivity extends AppCompatActivity {
             intent.putExtra("idUsuario", idUsuario);
             startActivity(intent);
         });
-        botonClientes.setOnClickListener(v ->
-                Toast.makeText(this, R.string.clientes_pendiente,
-                        Toast.LENGTH_SHORT).show());
+        botonClientes.setOnClickListener(v -> {
+            Intent intent = new Intent(InicioAdminActivity.this, GestionClientesActivity.class);
+            intent.putExtra("idUsuario", idUsuario);
+            startActivity(intent);
+        });
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets barrasSistema = insets.getInsets(WindowInsetsCompat.Type.systemBars());
