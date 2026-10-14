@@ -31,6 +31,10 @@
     <string name="error_cargar_clases">No se han podido cargar las clases. Inténtalo de nuevo.</string>
     <string name="error_cargar_inscritos">No se han podido cargar los inscritos. Inténtalo de nuevo.</string>
     <string name="datos_clase_admin">%1$s\nFecha: %2$s\nHora: %3$s\nCapacidad: %4$d\nInscritos: %5$d\nDisponibles: %6$d</string>
+    <string name="acceso_solo_clientes">Solo los clientes pueden acceder a esta pantalla</string>
+    <string name="datos_clase_cliente">%1$s\nFecha: %2$s\nHora: %3$s\nCapacidad: %4$d\nPlazas disponibles: %5$d</string>
+    <string name="clase_completa">Clase completa</string>
+    <string name="ver_clase">VER CLASE</string>
     <string name="clase_de_inscritos">Clase: %1$s</string>
     <string name="datos_cliente_inscrito">Nombre: %1$s\nEmail: %2$s</string>
     <string name="telefono_inscrito">Teléfono: %1$s</string>

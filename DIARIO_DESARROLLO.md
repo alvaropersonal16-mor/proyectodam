@@ -508,3 +508,49 @@ La clase temporal del cierre quedó eliminada. Se conservaron Yoga, su reserva e
 Mostrar al cliente todas las clases disponibles desde Room y permitir seleccionar cuál abrir y reservar, reutilizando el paso de `idUsuario` e `idClase` y la lógica existente de `DetalleClaseActivity`.
 
 Este trabajo queda pendiente. En el Ticket 13 el cliente sigue mostrando una única clase en su tarjeta; no se ha implementado el listado completo ni la selección entre varias clases.
+
+## Ticket 14 — Listado de clases para el cliente
+
+Fecha del registro: 14/10/2026.
+
+### Funcionalidades implementadas
+
+- `InicioClienteActivity` muestra todas las clases almacenadas en Room (`ClaseDao.obtenerTodas`), no solo la primera. Cada clase se pinta con una fila inflada de `item_clase_cliente.xml` dentro de un `LinearLayout` en un `ScrollView`.
+- Cada fila muestra nombre, fecha, hora, capacidad y plazas disponibles (capacidad menos `ReservaDao.contarPorClase`). Si no quedan plazas aparece el aviso `Clase completa`; no se muestran plazas negativas.
+- `VER CLASE` abre `DetalleClaseActivity` enviando `idUsuario` y el `idClase` real de esa fila. La reserva, el control de plazas y de duplicados siguen en `DetalleClaseActivity`, sin duplicar lógica.
+- Si no hay clases se muestra `No hay clases`; si Room falla, un mensaje de error.
+- El listado se recarga en `onResume`, por lo que se actualiza al volver desde el detalle o desde `MIS RESERVAS`.
+- Se comprueba que el usuario existe y no es administrador, igual que en `MisReservasActivity`; en caso contrario se avisa y se cierra la pantalla.
+- Las consultas Room se ejecutan en un `ExecutorService` y la interfaz se actualiza con `runOnUiThread`.
+- Orden cronológico: las fechas se guardan como texto `dd/MM/yyyy`, por lo que `ORDER BY fecha` ordenaba por día antes que por año. Se ha cambiado la consulta de `obtenerTodas` para ordenar por `substr` de año, mes, día y después hora. No cambia el esquema ni los datos guardados. Esta consulta también la usa el listado del administrador, que queda ordenado igual.
+- Archivos modificados: `InicioClienteActivity.java`, `ClaseDao.java`, `activity_inicio_cliente.xml`, `strings.xml`. Archivo nuevo: `item_clase_cliente.xml`.
+- No se han modificado las entidades, el esquema, la versión de la BD, `DetalleClaseActivity` ni las dependencias.
+
+### Pruebas automáticas
+
+- `:app:assembleDebug` y `:app:testDebugUnitTest --rerun`: `BUILD SUCCESSFUL`.
+- Informes XML: `ExampleUnitTest` (1 prueba) y `SeguridadContrasenasTest` (3 pruebas), cuatro en total, sin fallos, errores ni omitidas.
+- Los tests existentes no cubren esta pantalla ni el orden de las clases; no se han añadido tests nuevos.
+
+### Pruebas manuales
+
+No se registra ninguna prueba manual como realizada en este ticket. Pendientes de hacer en el emulador:
+
+- Listado con varias clases: datos correctos y todas visibles.
+- Orden cronológico con fechas de distintos meses y años (por ejemplo `20/11/2026`, `05/12/2026`, `01/01/2027`), en la vista del cliente y en la del administrador.
+- `VER CLASE` en una clase que no sea la primera: el detalle debe corresponder a esa clase.
+- Reservar y volver: las plazas disponibles bajan y la reserva aparece en `MIS RESERVAS`.
+- Cancelar desde `MIS RESERVAS` y volver: la plaza se recupera.
+- Clase completa: aviso visible y reserva bloqueada en el detalle.
+- Intento de reserva duplicada bloqueado.
+- Sin clases: mensaje `No hay clases`.
+- Scroll con muchas clases hasta `MIS RESERVAS`.
+- Giro de pantalla sin errores.
+- Navegación de `MIS RESERVAS` y `VOLVER`.
+
+### Punto de continuación — Ticket 15
+
+Pendiente de definir. Posibles mejoras:
+
+- Saludo dinámico con el nombre del cliente (el texto `Hola Álvaro` sigue escrito a mano en `activity_inicio_cliente.xml`).
+- Gestión de clientes desde el administrador (buscar usuarios, consultar sus datos y ver sus reservas).

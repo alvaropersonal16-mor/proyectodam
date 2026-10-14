@@ -1,20 +1,25 @@
 package com.example.gymmanager;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-import android.content.Intent;
 
 import com.example.gymmanager.datos.GymManagerDatabase;
 import com.example.gymmanager.modelo.Clase;
+import com.example.gymmanager.modelo.Usuario;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -23,11 +28,8 @@ public class InicioClienteActivity extends AppCompatActivity {
 
     private final ExecutorService ejecutorDatos = Executors.newSingleThreadExecutor();
     private int idUsuario;
-    private int idClase = -1;
-    private Button botonVerClase;
-    private TextView textoNombreClase;
-    private TextView textoFechaHoraClase;
-    private TextView textoPlazasDisponibles;
+    private TextView textoEstadoClases;
+    private LinearLayout listaClases;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -38,32 +40,20 @@ public class InicioClienteActivity extends AppCompatActivity {
 
         idUsuario = getIntent().getIntExtra("idUsuario", -1);
         if (idUsuario <= 0) {
-            Toast.makeText(this, "No se ha recibido el usuario del login", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.usuario_login_no_recibido, Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
 
-        botonVerClase = findViewById((R.id.botonVerClase));
-        textoNombreClase = findViewById(R.id.textoNombreClase);
-        textoFechaHoraClase = findViewById(R.id.textoFechaHoraClase);
-        textoPlazasDisponibles = findViewById(R.id.textoPlazasDisponibles);
-        botonVerClase.setEnabled(false);
+        textoEstadoClases = findViewById(R.id.textoEstadoClases);
+        listaClases = findViewById(R.id.listaClases);
 
-
-        botonVerClase.setOnClickListener(v -> {
-                    Intent intent = new Intent(InicioClienteActivity.this, DetalleClaseActivity.class);
-                    intent.putExtra("idUsuario", idUsuario);
-                    intent.putExtra("idClase", idClase);
-                    startActivity(intent);
-                });
         Button botonMisReservas = findViewById(R.id.botonMisReservas);
-
         botonMisReservas.setOnClickListener(v -> {
             Intent intent = new Intent(InicioClienteActivity.this, MisReservasActivity.class);
             intent.putExtra("idUsuario", idUsuario);
             startActivity(intent);
         });
-
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (view, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -76,55 +66,83 @@ public class InicioClienteActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         if (idUsuario > 0 && !isFinishing()) {
-            // También refresca la tarjeta al volver desde el detalle.
-            cargarClase();
+            // También refresca el listado al volver desde el detalle o desde Mis reservas.
+            cargarClases();
         }
     }
 
-    private void cargarClase() {
-        idClase = -1;
-        botonVerClase.setEnabled(false);
-        textoNombreClase.setText("Cargando clase...");
-        textoFechaHoraClase.setText("");
-        textoPlazasDisponibles.setText("");
+    private void cargarClases() {
+        listaClases.removeAllViews();
+        textoEstadoClases.setVisibility(View.VISIBLE);
+        textoEstadoClases.setText(R.string.cargando_clases);
 
         ejecutorDatos.execute(() -> {
             try {
                 GymManagerDatabase baseDatos = GymManagerDatabase.obtenerInstancia(
                         getApplicationContext());
-                // La tarjeta muestra una clase real, aunque el administrador la edite.
-                List<Clase> clases = baseDatos.claseDao().obtenerTodas();
-                Clase clase = clases.isEmpty() ? null : clases.get(0);
-                int plazasDisponibles = clase == null ? 0 : clase.getCapacidad()
-                        - baseDatos.reservaDao().contarPorClase(clase.getIdClase());
+                Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
+                if (usuario == null || usuario.getEsAdministrador()) {
+                    runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        Toast.makeText(this, R.string.acceso_solo_clientes,
+                                Toast.LENGTH_SHORT).show();
+                        finish();
+                    });
+                    return;
+                }
 
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) {
-                        return;
-                    }
-                    if (clase == null) {
-                        textoNombreClase.setText("Clase no disponible");
-                        return;
-                    }
-                    // Se conserva el ID real generado por Room, sin asumir que es 1.
-                    idClase = clase.getIdClase();
-                    textoNombreClase.setText(clase.getNombre());
-                    textoFechaHoraClase.setText(clase.getFecha() + " · " + clase.getHora());
-                    textoPlazasDisponibles.setText(plazasDisponibles + " plazas disponibles");
-                    botonVerClase.setEnabled(true);
-                });
+                List<Clase> clases = baseDatos.claseDao().obtenerTodas();
+                List<Integer> disponiblesPorClase = new ArrayList<>();
+                for (Clase clase : clases) {
+                    // Las plazas disponibles ocupan la misma posición que su clase.
+                    int inscritos = baseDatos.reservaDao().contarPorClase(clase.getIdClase());
+                    disponiblesPorClase.add(clase.getCapacidad() - inscritos);
+                }
+                runOnUiThread(() -> mostrarClases(clases, disponiblesPorClase));
             } catch (RuntimeException error) {
-                Log.e("GymManager", "Error al cargar la clase del inicio", error);
+                Log.e("GymManager", "Error al cargar las clases del cliente", error);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) {
                         return;
                     }
-                    textoNombreClase.setText("Clase no disponible");
-                    Toast.makeText(this, "No se han podido cargar los datos de la clase",
-                            Toast.LENGTH_SHORT).show();
+                    textoEstadoClases.setText(R.string.error_cargar_clases);
                 });
             }
         });
+    }
+
+    private void mostrarClases(List<Clase> clases, List<Integer> disponiblesPorClase) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        listaClases.removeAllViews();
+        for (int indice = 0; indice < clases.size(); indice++) {
+            Clase clase = clases.get(indice);
+            int disponibles = disponiblesPorClase.get(indice);
+
+            View fila = getLayoutInflater().inflate(R.layout.item_clase_cliente, listaClases, false);
+            TextView textoClase = fila.findViewById(R.id.textoDatosClaseCliente);
+            TextView textoCompleta = fila.findViewById(R.id.textoClaseCompleta);
+            Button botonVerClase = fila.findViewById(R.id.botonVerClase);
+
+            // Si hay más reservas que capacidad no se muestran plazas negativas.
+            textoClase.setText(getString(R.string.datos_clase_cliente, clase.getNombre(),
+                    clase.getFecha(), clase.getHora(), clase.getCapacidad(),
+                    Math.max(disponibles, 0)));
+            textoCompleta.setVisibility(disponibles <= 0 ? View.VISIBLE : View.GONE);
+            botonVerClase.setOnClickListener(v -> {
+                Intent intent = new Intent(InicioClienteActivity.this, DetalleClaseActivity.class);
+                intent.putExtra("idUsuario", idUsuario);
+                intent.putExtra("idClase", clase.getIdClase());
+                startActivity(intent);
+            });
+            listaClases.addView(fila);
+        }
+
+        textoEstadoClases.setText(R.string.no_hay_clases);
+        textoEstadoClases.setVisibility(clases.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     @Override

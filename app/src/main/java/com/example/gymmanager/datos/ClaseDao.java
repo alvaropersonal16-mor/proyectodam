@@ -17,7 +17,9 @@ public interface ClaseDao {
     @Insert
     long insertar(Clase clase);
 
-    @Query("SELECT * FROM clases ORDER BY fecha, hora")
+    // La fecha se guarda como texto dd/MM/yyyy; se ordena por año, mes, día y hora.
+    @Query("SELECT * FROM clases ORDER BY substr(fecha, 7, 4), substr(fecha, 4, 2), "
+            + "substr(fecha, 1, 2), hora")
     List<Clase> obtenerTodas();
 
     @Nullable
