@@ -9,6 +9,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -129,12 +130,22 @@ public class MisReservasActivity extends AppCompatActivity {
             Button botonCancelar = fila.findViewById(R.id.botonCancelarReserva);
             textoClase.setText(clase.getNombre() + "\nFecha: " + clase.getFecha()
                     + "\nHora: " + clase.getHora());
-            botonCancelar.setOnClickListener(v -> cancelarReserva(reserva, botonCancelar));
+            botonCancelar.setOnClickListener(v -> confirmarCancelacion(reserva, botonCancelar));
             listaReservas.addView(fila);
         }
 
         textoReservas.setText("No tienes reservas");
         textoReservas.setVisibility(listaReservas.getChildCount() == 0 ? View.VISIBLE : View.GONE);
+    }
+
+    // La reserva solo se cancela si el usuario pulsa "Sí, cancelar".
+    private void confirmarCancelacion(Reserva reserva, Button botonCancelar) {
+        new AlertDialog.Builder(this)
+                .setMessage(R.string.confirmar_cancelar_reserva)
+                .setNegativeButton(R.string.volver_dialogo, null)
+                .setPositiveButton(R.string.si_cancelar,
+                        (dialogo, boton) -> cancelarReserva(reserva, botonCancelar))
+                .show();
     }
 
     private void cancelarReserva(Reserva reserva, Button botonCancelar) {

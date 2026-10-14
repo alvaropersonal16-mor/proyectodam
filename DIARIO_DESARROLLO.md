@@ -869,3 +869,43 @@ La aplicación separa ahora dos responsabilidades:
 - El paquete `logica` (lógica de negocio) contiene las reglas del gimnasio: qué datos de una clase son válidos (`ValidacionesClase`), quién puede crear, editar o eliminar clases y cuándo (`GestorClases`), y cuándo se puede reservar (`GestorReservas`). Estas clases no conocen las pantallas.
 
 Ventajas: las reglas están en un único sitio, se pueden reutilizar desde cualquier pantalla y se han podido comprobar con pruebas automáticas (unitarias para las validaciones e instrumentadas con una base de datos en memoria para las reglas que usan Room). Se ha logrado con clases Java sencillas, sin MVVM, MVP, Repository ni dependencias nuevas.
+
+## Ticket 21 — Correcciones de interfaz en reservas y formulario de clases
+
+Fecha del registro: 14/10/2026.
+
+### Objetivo
+
+Corregir tres problemas detectados en la auditoría visual realizada en el emulador tras el Ticket 20B, antes de empezar el rediseño de la aplicación.
+
+### Correcciones
+
+- Márgenes de Mis reservas: el contenido tocaba los bordes laterales de la pantalla. La causa era que el listener de márgenes del sistema de `MisReservasActivity` sustituye el padding de la vista raíz `main`, y el `padding="24dp"` estaba precisamente en esa vista. En `activity_mis_reservas.xml` el contenido se ha colocado dentro de un `LinearLayout` interior con `padding="24dp"`; la raíz conserva el tratamiento de los márgenes del sistema. Se mantienen los ids, el `ScrollView` desplazable y los listeners.
+- Confirmación al cancelar una reserva: `CANCELAR RESERVA` llama ahora a `confirmarCancelacion`, que muestra un `AlertDialog` con el mensaje "¿Quieres cancelar esta reserva?" y los botones "Volver" y "Sí, cancelar". Solo "Sí, cancelar" ejecuta `cancelarReserva`, que no se ha modificado. Es el mismo tipo de diálogo que ya se usaba para eliminar clases.
+- Título del formulario de clases: al crear mostraba "CREAR CLASE" porque reutilizaba el texto del botón de la pantalla de gestión. Ahora usa el nuevo texto `titulo_crear_clase` ("Crear clase"); al editar sigue mostrando "Editar clase". El botón `CREAR CLASE` de la gestión de clases no cambia.
+- Archivos modificados: `activity_mis_reservas.xml`, `MisReservasActivity.java`, `FormularioClaseActivity.java` (1 línea) y `strings.xml` (`titulo_crear_clase`, `confirmar_cancelar_reserva`, `volver_dialogo`, `si_cancelar`).
+- No se han modificado entidades, DAO, Room, lógica de negocio ni ids.
+
+### Pruebas automáticas
+
+- `:app:assembleDebug`, `:app:assembleDebugAndroidTest` y `:app:testDebugUnitTest --rerun`: `BUILD SUCCESSFUL`.
+- Tests unitarios: 11 de 11 superados.
+- Tests instrumentados en `emulator-5554`, instalando con `adb install -r` y ejecutando con `am instrument` (sin `connectedDebugAndroidTest`, para no borrar datos): `OK (12 tests)`. `gymmanager.db` se conservó.
+
+### Pruebas visuales realizadas en el emulador
+
+Se navegó por la aplicación con `adb` y se tomaron capturas, sin guardar, eliminar ni cancelar datos:
+
+- Mis reservas en modo claro y oscuro: el contenido tiene margen de 24 dp a cada lado y `VOLVER` queda a la misma altura que en el resto de pantallas.
+- El diálogo de cancelación aparece con el texto y los botones correctos, legible en modo claro y oscuro.
+- Pulsar "Volver" en el diálogo no cancela: las dos reservas del cliente de demostración se conservan.
+- Cerrar el diálogo con el botón atrás no cancela: las dos reservas se conservan.
+- Formulario en modo crear: título "Crear clase".
+- Formulario en modo editar: título "Editar clase" con los datos de la clase cargados, legible en modo oscuro.
+- Salir del formulario sin guardar no modifica el listado de clases.
+
+### Pruebas pendientes (no realizadas)
+
+- Pulsar "Sí, cancelar" con una reserva temporal y comprobar que aparece "Reserva cancelada" y desaparece la fila.
+- Estado vacío de Mis reservas: mensaje "No tienes reservas" con margen.
+- Mis reservas en orientación horizontal.

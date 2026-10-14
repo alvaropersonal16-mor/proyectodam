@@ -54,7 +54,7 @@ public class FormularioClaseActivity extends AppCompatActivity {
         }
 
         TextView tituloFormulario = findViewById(R.id.tituloFormularioClase);
-        tituloFormulario.setText(idClase > 0 ? R.string.editar_clase : R.string.crear_clase);
+        tituloFormulario.setText(idClase > 0 ? R.string.editar_clase : R.string.titulo_crear_clase);
         campoNombre = findViewById(R.id.campoNombreClase);
         campoFecha = findViewById(R.id.campoFechaClase);
         campoHora = findViewById(R.id.campoHoraClase);

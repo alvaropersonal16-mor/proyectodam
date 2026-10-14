@@ -60,6 +60,10 @@
     <string name="telefono_inscrito">Teléfono: %1$s</string>
     <string name="crear_clase">CREAR CLASE</string>
     <string name="editar_clase">Editar clase</string>
+    <string name="titulo_crear_clase">Crear clase</string>
+    <string name="confirmar_cancelar_reserva">¿Quieres cancelar esta reserva?</string>
+    <string name="volver_dialogo">Volver</string>
+    <string name="si_cancelar">Sí, cancelar</string>
     <string name="editar">EDITAR</string>
     <string name="eliminar">ELIMINAR</string>
     <string name="eliminar_clase">Eliminar clase</string>
