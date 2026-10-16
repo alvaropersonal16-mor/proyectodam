@@ -17,6 +17,8 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 
 import com.example.gymmanager.datos.GymManagerDatabase;
+import com.example.gymmanager.logica.GestorReservas;
+import com.example.gymmanager.logica.ValidacionesClase;
 import com.example.gymmanager.modelo.Clase;
 import com.example.gymmanager.modelo.Reserva;
 import com.example.gymmanager.modelo.Usuario;
@@ -114,10 +116,18 @@ public class MisClasesFragment extends Fragment {
             View fila = getLayoutInflater().inflate(R.layout.item_reserva, listaReservas, false);
             TextView textoNombre = fila.findViewById(R.id.textoNombreClaseReservada);
             TextView textoClase = fila.findViewById(R.id.textoClaseReservada);
+            TextView textoFinalizada = fila.findViewById(R.id.textoReservaFinalizada);
             Button botonCancelar = fila.findViewById(R.id.botonCancelarReserva);
             textoNombre.setText(clase.getNombre());
             textoClase.setText(getString(R.string.fecha_hora_reserva,
                     clase.getFecha(), clase.getHora()));
+            // La reserva de una clase pasada se conserva como historial: se marca como finalizada
+            // y no ofrece el botón de cancelar (la lógica también lo impide al confirmar).
+            long ahora = System.currentTimeMillis();
+            textoFinalizada.setVisibility(ValidacionesClase.estaFinalizada(clase.getFecha(),
+                    clase.getHora(), ahora) ? View.VISIBLE : View.GONE);
+            botonCancelar.setVisibility(ValidacionesClase.admiteCambios(clase.getFecha(),
+                    clase.getHora(), ahora) ? View.VISIBLE : View.GONE);
             botonCancelar.setOnClickListener(v -> confirmarCancelacion(reserva, botonCancelar));
             listaReservas.addView(fila);
         }
@@ -148,13 +158,14 @@ public class MisClasesFragment extends Fragment {
             try {
                 GymManagerDatabase baseDatos = GymManagerDatabase.obtenerInstancia(
                         actividad.getApplicationContext());
-                // @Delete elimina únicamente el registro con este idReserva.
-                baseDatos.reservaDao().eliminar(reserva);
+                // La lógica comprueba la fecha y hora al confirmar: una reserva de una clase
+                // que ya ha comenzado se conserva como historial.
+                String mensaje = GestorReservas.cancelar(baseDatos, idUsuario, reserva.getIdReserva());
                 actividad.runOnUiThread(() -> {
                     if (!isAdded()) {
                         return;
                     }
-                    Toast.makeText(actividad, "Reserva cancelada", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(actividad, mensaje, Toast.LENGTH_SHORT).show();
                     cargarReservas();
                 });
             } catch (RuntimeException error) {

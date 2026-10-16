@@ -58,6 +58,9 @@
         <item quantity="other">%1$d plazas disponibles</item>
     </plurals>
     <string name="clase_completa">Clase completa</string>
+    <string name="clase_finalizada">Finalizada</string>
+    <string name="boton_clase_finalizada">CLASE FINALIZADA</string>
+    <string name="boton_fecha_invalida">FECHA U HORA NO VÁLIDAS</string>
     <string name="ver_clase">VER CLASE</string>
     <string name="clase_de_inscritos">Clase: %1$s</string>
     <string name="datos_cliente_inscrito">Nombre: %1$s\nEmail: %2$s</string>

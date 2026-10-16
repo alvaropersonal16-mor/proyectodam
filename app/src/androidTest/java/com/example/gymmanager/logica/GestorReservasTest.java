@@ -26,6 +26,9 @@ public class GestorReservasTest {
 
     private GymManagerDatabase baseDatos;
 
+    // Hora de referencia fija (15/10/2026 12:00): las pruebas no dependen del reloj real.
+    private static final long AHORA = momento(15, 10, 2026, 12, 0);
+
     @Before
     public void crearBaseDatos() {
         Context contexto = InstrumentationRegistry.getInstrumentation().getTargetContext();
@@ -42,7 +45,7 @@ public class GestorReservasTest {
         int idCliente = crearUsuario("cliente@test.com", false);
         int idClase = crearClase(5);
 
-        String mensaje = GestorReservas.reservar(baseDatos, idCliente, idClase);
+        String mensaje = GestorReservas.reservar(baseDatos, idCliente, idClase, AHORA);
 
         assertEquals("Reserva realizada correctamente", mensaje);
         assertTrue(baseDatos.reservaDao().existeReserva(idCliente, idClase));
@@ -52,9 +55,9 @@ public class GestorReservasTest {
     public void clienteNoPuedeReservarDosVecesLaMismaClase() {
         int idCliente = crearUsuario("cliente@test.com", false);
         int idClase = crearClase(5);
-        GestorReservas.reservar(baseDatos, idCliente, idClase);
+        GestorReservas.reservar(baseDatos, idCliente, idClase, AHORA);
 
-        String mensaje = GestorReservas.reservar(baseDatos, idCliente, idClase);
+        String mensaje = GestorReservas.reservar(baseDatos, idCliente, idClase, AHORA);
 
         assertEquals("Ya tienes una reserva", mensaje);
         assertEquals(1, baseDatos.reservaDao().contarPorClase(idClase));
@@ -65,9 +68,9 @@ public class GestorReservasTest {
         int idPrimerCliente = crearUsuario("cliente1@test.com", false);
         int idSegundoCliente = crearUsuario("cliente2@test.com", false);
         int idClase = crearClase(1);
-        GestorReservas.reservar(baseDatos, idPrimerCliente, idClase);
+        GestorReservas.reservar(baseDatos, idPrimerCliente, idClase, AHORA);
 
-        String mensaje = GestorReservas.reservar(baseDatos, idSegundoCliente, idClase);
+        String mensaje = GestorReservas.reservar(baseDatos, idSegundoCliente, idClase, AHORA);
 
         assertEquals("Clase completa", mensaje);
         assertEquals(1, baseDatos.reservaDao().contarPorClase(idClase));
@@ -79,7 +82,7 @@ public class GestorReservasTest {
         int idAdministrador = crearUsuario("admin@test.com", true);
         int idClase = crearClase(5);
 
-        String mensaje = GestorReservas.reservar(baseDatos, idAdministrador, idClase);
+        String mensaje = GestorReservas.reservar(baseDatos, idAdministrador, idClase, AHORA);
 
         assertEquals("Solo clientes pueden reservar", mensaje);
         assertEquals(0, baseDatos.reservaDao().contarPorClase(idClase));
@@ -92,11 +95,215 @@ public class GestorReservasTest {
         int idClase = crearClase(3);
         assertEquals(0, baseDatos.reservaDao().contarPorClase(idClase));
 
-        GestorReservas.reservar(baseDatos, idPrimerCliente, idClase);
+        GestorReservas.reservar(baseDatos, idPrimerCliente, idClase, AHORA);
         assertEquals(1, baseDatos.reservaDao().contarPorClase(idClase));
 
-        GestorReservas.reservar(baseDatos, idSegundoCliente, idClase);
+        GestorReservas.reservar(baseDatos, idSegundoCliente, idClase, AHORA);
         assertEquals(2, baseDatos.reservaDao().contarPorClase(idClase));
+    }
+
+    // ----- Clases finalizadas -----
+
+    @Test
+    public void noSePuedeReservarUnaClaseDeAyer() {
+        int idCliente = crearUsuario("cliente@test.com", false);
+        int idClase = crearClase(5, "14/10/2026", "18:00");
+
+        String mensaje = GestorReservas.reservar(baseDatos, idCliente, idClase, AHORA);
+
+        assertEquals(GestorReservas.MENSAJE_CLASE_FINALIZADA, mensaje);
+        assertFalse(baseDatos.reservaDao().existeReserva(idCliente, idClase));
+    }
+
+    @Test
+    public void noSePuedeReservarUnaClaseDeHoyConHoraAnterior() {
+        int idCliente = crearUsuario("cliente@test.com", false);
+        int idClase = crearClase(5, "15/10/2026", "09:00");
+
+        String mensaje = GestorReservas.reservar(baseDatos, idCliente, idClase, AHORA);
+
+        assertEquals(GestorReservas.MENSAJE_CLASE_FINALIZADA, mensaje);
+        assertEquals(0, baseDatos.reservaDao().contarPorClase(idClase));
+    }
+
+    @Test
+    public void sePuedeReservarUnaClaseDeHoyConHoraPosterior() {
+        int idCliente = crearUsuario("cliente@test.com", false);
+        int idClase = crearClase(5, "15/10/2026", "18:30");
+
+        String mensaje = GestorReservas.reservar(baseDatos, idCliente, idClase, AHORA);
+
+        assertEquals("Reserva realizada correctamente", mensaje);
+        assertTrue(baseDatos.reservaDao().existeReserva(idCliente, idClase));
+    }
+
+    @Test
+    public void noSePuedeReservarUnaClaseQueEmpiezaExactamenteAhora() {
+        int idCliente = crearUsuario("cliente@test.com", false);
+        int idClase = crearClase(5, "15/10/2026", "12:00");
+
+        String mensaje = GestorReservas.reservar(baseDatos, idCliente, idClase, AHORA);
+
+        assertEquals(GestorReservas.MENSAJE_CLASE_FINALIZADA, mensaje);
+        assertFalse(baseDatos.reservaDao().existeReserva(idCliente, idClase));
+    }
+
+    @Test
+    public void unMinutoAntesDeEmpezarTodaviaSePuedeReservar() {
+        int idCliente = crearUsuario("cliente@test.com", false);
+        int idClase = crearClase(5, "15/10/2026", "12:00");
+        long unMinutoAntes = momento(15, 10, 2026, 11, 59);
+
+        String mensaje = GestorReservas.reservar(baseDatos, idCliente, idClase, unMinutoAntes);
+
+        assertEquals("Reserva realizada correctamente", mensaje);
+    }
+
+    @Test
+    public void claseFuturaCompletaSigueMostrandoClaseCompleta() {
+        int idPrimero = crearUsuario("cliente1@test.com", false);
+        int idSegundo = crearUsuario("cliente2@test.com", false);
+        int idClase = crearClase(1, "20/10/2026", "10:00");
+        GestorReservas.reservar(baseDatos, idPrimero, idClase, AHORA);
+
+        String mensaje = GestorReservas.reservar(baseDatos, idSegundo, idClase, AHORA);
+
+        assertEquals("Clase completa", mensaje);
+        assertEquals(1, baseDatos.reservaDao().contarPorClase(idClase));
+    }
+
+    @Test
+    public void reservaDeClasePasadaSeConservaComoHistorial() {
+        int idCliente = crearUsuario("cliente@test.com", false);
+        int idOtro = crearUsuario("otro@test.com", false);
+        int idClase = crearClase(5, "10/10/2026", "18:00");
+        // Reserva hecha cuando la clase todavía era futura (el 1 de octubre).
+        long antesDeLaClase = momento(1, 10, 2026, 9, 0);
+        assertEquals("Reserva realizada correctamente",
+                GestorReservas.reservar(baseDatos, idCliente, idClase, antesDeLaClase));
+
+        // Ya pasada: no se admiten reservas nuevas ni se toca la existente.
+        assertEquals(GestorReservas.MENSAJE_CLASE_FINALIZADA,
+                GestorReservas.reservar(baseDatos, idOtro, idClase, AHORA));
+        assertEquals(GestorReservas.MENSAJE_CLASE_FINALIZADA,
+                GestorReservas.reservar(baseDatos, idCliente, idClase, AHORA));
+
+        assertTrue(baseDatos.reservaDao().existeReserva(idCliente, idClase));
+        assertFalse(baseDatos.reservaDao().existeReserva(idOtro, idClase));
+        assertEquals(1, baseDatos.reservaDao().contarPorClase(idClase));
+        assertEquals(1, baseDatos.reservaDao().obtenerPorUsuario(idCliente).size());
+    }
+
+    // ----- Cancelar reservas -----
+
+    private int idDeLaReserva(int idCliente) {
+        return baseDatos.reservaDao().obtenerPorUsuario(idCliente).get(0).getIdReserva();
+    }
+
+    @Test
+    public void sePuedeCancelarUnaReservaDeUnaClaseFutura() {
+        int idCliente = crearUsuario("cliente@test.com", false);
+        int idClase = crearClase(5, "20/10/2026", "10:00");
+        GestorReservas.reservar(baseDatos, idCliente, idClase, AHORA);
+
+        String mensaje = GestorReservas.cancelar(baseDatos, idCliente, idDeLaReserva(idCliente), AHORA);
+
+        assertEquals(GestorReservas.MENSAJE_RESERVA_CANCELADA, mensaje);
+        assertFalse(baseDatos.reservaDao().existeReserva(idCliente, idClase));
+    }
+
+    @Test
+    public void noSePuedeCancelarLaReservaDeUnaClaseFinalizadaYSeConserva() {
+        int idCliente = crearUsuario("cliente@test.com", false);
+        int idClase = crearClase(5, "10/10/2026", "18:00");
+        GestorReservas.reservar(baseDatos, idCliente, idClase, momento(1, 10, 2026, 9, 0));
+        int idReserva = idDeLaReserva(idCliente);
+
+        String mensaje = GestorReservas.cancelar(baseDatos, idCliente, idReserva, AHORA);
+
+        assertEquals(GestorReservas.MENSAJE_CANCELACION_FINALIZADA, mensaje);
+        assertTrue(baseDatos.reservaDao().existeReserva(idCliente, idClase));
+        assertEquals(1, baseDatos.reservaDao().contarPorClase(idClase));
+        assertEquals(idReserva, idDeLaReserva(idCliente)); // sigue siendo la misma reserva
+    }
+
+    @Test
+    public void noSePuedeCancelarUnaReservaCuandoLaClaseEmpiezaExactamenteAhora() {
+        int idCliente = crearUsuario("cliente@test.com", false);
+        int idClase = crearClase(5, "15/10/2026", "12:00");
+        GestorReservas.reservar(baseDatos, idCliente, idClase, momento(15, 10, 2026, 11, 0));
+
+        String mensaje = GestorReservas.cancelar(baseDatos, idCliente, idDeLaReserva(idCliente), AHORA);
+
+        assertEquals(GestorReservas.MENSAJE_CANCELACION_FINALIZADA, mensaje);
+        assertTrue(baseDatos.reservaDao().existeReserva(idCliente, idClase));
+    }
+
+    @Test
+    public void laCancelacionRevisaLaHoraAlConfirmarYNoCuandoSeReservo() {
+        int idCliente = crearUsuario("cliente@test.com", false);
+        int idClase = crearClase(5, "15/10/2026", "18:00");
+        GestorReservas.reservar(baseDatos, idCliente, idClase, AHORA);
+        int idReserva = idDeLaReserva(idCliente);
+
+        // A las 18:30 la clase ya ha empezado: no se puede cancelar.
+        assertEquals(GestorReservas.MENSAJE_CANCELACION_FINALIZADA,
+                GestorReservas.cancelar(baseDatos, idCliente, idReserva, momento(15, 10, 2026, 18, 30)));
+        assertTrue(baseDatos.reservaDao().existeReserva(idCliente, idClase));
+    }
+
+    @Test
+    public void nadiePuedeCancelarLaReservaDeOtroUsuario() {
+        int idCliente = crearUsuario("cliente@test.com", false);
+        int idOtro = crearUsuario("otro@test.com", false);
+        int idClase = crearClase(5, "20/10/2026", "10:00");
+        GestorReservas.reservar(baseDatos, idCliente, idClase, AHORA);
+
+        String mensaje = GestorReservas.cancelar(baseDatos, idOtro, idDeLaReserva(idCliente), AHORA);
+
+        assertEquals(GestorReservas.MENSAJE_RESERVA_NO_ENCONTRADA, mensaje);
+        assertTrue(baseDatos.reservaDao().existeReserva(idCliente, idClase));
+    }
+
+    @Test
+    public void cancelarUnaReservaInexistenteNoHaceNada() {
+        int idCliente = crearUsuario("cliente@test.com", false);
+
+        assertEquals(GestorReservas.MENSAJE_RESERVA_NO_ENCONTRADA,
+                GestorReservas.cancelar(baseDatos, idCliente, 999, AHORA));
+    }
+
+    @Test
+    public void unaClaseConFechaInvalidaNoSePuedeReservarNiCancelar() {
+        int idCliente = crearUsuario("cliente@test.com", false);
+        int idClaseInvalida = crearClase(5, "31/02/2027", "10:00");
+        int idClaseHoraInvalida = crearClase(5, "20/11/2027", "25:00");
+        int idClaseFormatoInvalido = crearClase(5, "2027-11-20", "10:00");
+
+        assertEquals(GestorReservas.MENSAJE_FECHA_INVALIDA,
+                GestorReservas.reservar(baseDatos, idCliente, idClaseInvalida, AHORA));
+        assertEquals(GestorReservas.MENSAJE_FECHA_INVALIDA,
+                GestorReservas.reservar(baseDatos, idCliente, idClaseHoraInvalida, AHORA));
+        assertEquals(GestorReservas.MENSAJE_FECHA_INVALIDA,
+                GestorReservas.reservar(baseDatos, idCliente, idClaseFormatoInvalido, AHORA));
+        assertEquals(0, baseDatos.reservaDao().obtenerPorUsuario(idCliente).size());
+
+        // Una reserva ya existente de una clase con fecha inválida tampoco se cancela.
+        com.example.gymmanager.modelo.Reserva reserva = new com.example.gymmanager.modelo.Reserva();
+        reserva.setIdUsuario(idCliente);
+        reserva.setIdClase(idClaseInvalida);
+        baseDatos.reservaDao().insertar(reserva);
+        assertEquals(GestorReservas.MENSAJE_FECHA_INVALIDA,
+                GestorReservas.cancelar(baseDatos, idCliente, idDeLaReserva(idCliente), AHORA));
+        assertTrue(baseDatos.reservaDao().existeReserva(idCliente, idClaseInvalida));
+    }
+
+    // Fecha y hora local como milisegundos, con el mes de 1 a 12.
+    private static long momento(int dia, int mes, int anio, int hora, int minuto) {
+        java.util.Calendar calendario = java.util.Calendar.getInstance();
+        calendario.clear();
+        calendario.set(anio, mes - 1, dia, hora, minuto);
+        return calendario.getTimeInMillis();
     }
 
     // Las reglas de reserva no usan la contraseña, por eso no se calcula su hash.
@@ -114,6 +321,15 @@ public class GestorReservasTest {
         clase.setNombre("Clase de prueba");
         clase.setFecha("20/11/2026");
         clase.setHora("10:00");
+        clase.setCapacidad(capacidad);
+        return (int) baseDatos.claseDao().insertar(clase);
+    }
+
+    private int crearClase(int capacidad, String fecha, String hora) {
+        Clase clase = new Clase();
+        clase.setNombre("Clase de prueba");
+        clase.setFecha(fecha);
+        clase.setHora(hora);
         clase.setCapacidad(capacidad);
         return (int) baseDatos.claseDao().insertar(clase);
     }

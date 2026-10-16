@@ -9,11 +9,25 @@ import com.example.gymmanager.modelo.Usuario;
 // la Activity debe llamar a este método desde un hilo secundario.
 public final class GestorReservas {
 
+    public static final String MENSAJE_CLASE_FINALIZADA = "No se puede reservar una clase finalizada";
+    public static final String MENSAJE_FECHA_INVALIDA = "La clase tiene una fecha u hora no válidas";
+    public static final String MENSAJE_CANCELACION_FINALIZADA =
+            "No se puede cancelar la reserva de una clase finalizada";
+    public static final String MENSAJE_RESERVA_CANCELADA = "Reserva cancelada";
+    public static final String MENSAJE_RESERVA_NO_ENCONTRADA = "La reserva ya no existe";
+
     private GestorReservas() {
     }
 
-    // Devuelve el mensaje que la Activity mostrará al usuario.
+    // Devuelve el mensaje que la Activity mostrará al usuario. Usa la hora actual del dispositivo.
     public static String reservar(GymManagerDatabase baseDatos, int idUsuario, int idClase) {
+        return reservar(baseDatos, idUsuario, idClase, System.currentTimeMillis());
+    }
+
+    // Igual que el anterior, pero con la hora de referencia indicada (para las pruebas).
+    // La hora se comprueba aquí, al confirmar la reserva, y no solo al abrir el detalle.
+    public static String reservar(GymManagerDatabase baseDatos, int idUsuario, int idClase,
+                                  long ahoraMillis) {
         // Las comprobaciones y la inserción forman una única operación de Room.
         return baseDatos.runInTransaction(() -> {
             Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
@@ -26,6 +40,12 @@ public final class GestorReservas {
             }
             if (usuario.getEsAdministrador()) {
                 return "Solo clientes pueden reservar";
+            }
+            if (!ValidacionesClase.fechaHoraValidas(clase.getFecha(), clase.getHora())) {
+                return MENSAJE_FECHA_INVALIDA;
+            }
+            if (!ValidacionesClase.admiteCambios(clase.getFecha(), clase.getHora(), ahoraMillis)) {
+                return MENSAJE_CLASE_FINALIZADA;
             }
             if (baseDatos.reservaDao().existeReserva(idUsuario, idClase)) {
                 return "Ya tienes una reserva";
@@ -41,6 +61,42 @@ public final class GestorReservas {
             reserva.setIdClase(idClase);
             baseDatos.reservaDao().insertar(reserva);
             return "Reserva realizada correctamente";
+        });
+    }
+
+    // Cancela una reserva del usuario con la hora actual del dispositivo.
+    public static String cancelar(GymManagerDatabase baseDatos, int idUsuario, int idReserva) {
+        return cancelar(baseDatos, idUsuario, idReserva, System.currentTimeMillis());
+    }
+
+    // Solo se cancela una reserva futura del propio usuario. Las reservas de clases que ya han
+    // comenzado (o con fecha inválida) se conservan como historial. La hora se comprueba aquí,
+    // al confirmar la cancelación, y no solo cuando la pantalla muestra el botón.
+    public static String cancelar(GymManagerDatabase baseDatos, int idUsuario, int idReserva,
+                                  long ahoraMillis) {
+        return baseDatos.runInTransaction(() -> {
+            Reserva reserva = null;
+            // Se busca entre las reservas del propio usuario: nadie cancela reservas ajenas.
+            for (Reserva candidata : baseDatos.reservaDao().obtenerPorUsuario(idUsuario)) {
+                if (candidata.getIdReserva() == idReserva) {
+                    reserva = candidata;
+                }
+            }
+            if (reserva == null) {
+                return MENSAJE_RESERVA_NO_ENCONTRADA;
+            }
+            Clase clase = baseDatos.claseDao().buscarPorId(reserva.getIdClase());
+            if (clase == null) {
+                return "La clase ya no está disponible";
+            }
+            if (!ValidacionesClase.fechaHoraValidas(clase.getFecha(), clase.getHora())) {
+                return MENSAJE_FECHA_INVALIDA;
+            }
+            if (!ValidacionesClase.admiteCambios(clase.getFecha(), clase.getHora(), ahoraMillis)) {
+                return MENSAJE_CANCELACION_FINALIZADA;
+            }
+            baseDatos.reservaDao().eliminar(reserva);
+            return MENSAJE_RESERVA_CANCELADA;
         });
     }
 }

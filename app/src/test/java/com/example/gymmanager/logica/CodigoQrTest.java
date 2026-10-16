@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 import com.google.zxing.BinaryBitmap;
+import com.google.zxing.DecodeHintType;
 import com.google.zxing.RGBLuminanceSource;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.common.HybridBinarizer;
@@ -13,15 +14,43 @@ import com.google.zxing.qrcode.QRCodeReader;
 
 import org.junit.Test;
 
+import java.util.EnumMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 public class CodigoQrTest {
 
-    // Lee el QR como lo haría un lector: a partir de los píxeles de la imagen.
+    // Lee el QR a partir de los píxeles de la imagen. PURE_BARCODE indica que la imagen es un
+    // QR limpio y exacto (como el generado aquí): comprueba que el QR es válido y es
+    // determinista. El detector general de ZXing, pensado para fotos con cámara, falla en
+    // ~0,5 % de las imágenes perfectas con cualquier tamaño, margen o máscara (comprobado con
+    // 20 000 códigos): es una limitación del detector, no del QR, y haría el test intermitente.
     private String leerQr(int[] pixeles, int tamano) throws Exception {
         RGBLuminanceSource imagen = new RGBLuminanceSource(tamano, tamano, pixeles);
-        return new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(imagen))).getText();
+        Map<DecodeHintType, Object> opciones = new EnumMap<>(DecodeHintType.class);
+        opciones.put(DecodeHintType.PURE_BARCODE, Boolean.TRUE);
+        return new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(imagen)),
+                opciones).getText();
+    }
+
+    // Lectura con el detector general (el de una cámara), con códigos fijos para que no sea aleatoria.
+    @Test
+    public void qrConCodigosFijosSeLeeConElDetectorGeneral() throws Exception {
+        String[] codigos = {
+                "gymmanager:qr:11111111-2222-4333-8444-555555555555",
+                "gymmanager:qr:aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+                "gymmanager:qr:12345678-9abc-4def-8012-3456789abcde"
+        };
+        for (String codigo : codigos) {
+            BitMatrix matriz = CodigoQr.crearMatriz(codigo);
+            int[] pixeles = CodigoQr.crearPixeles(matriz, 720);
+            RGBLuminanceSource imagen = new RGBLuminanceSource(720, 720, pixeles);
+            String leido = new QRCodeReader()
+                    .decode(new BinaryBitmap(new HybridBinarizer(imagen))).getText();
+
+            assertEquals(codigo, leido);
+        }
     }
 
     @Test
@@ -74,7 +103,7 @@ public class CodigoQrTest {
 
     @Test
     public void variosQrDistintosSeDecodificanCadaUnoConSuContenido() throws Exception {
-        for (int numero = 0; numero < 20; numero++) {
+        for (int numero = 0; numero < 300; numero++) {
             String codigo = CodigoQr.generarCodigo();
             int tamano = 720;
 

@@ -20,6 +20,7 @@ import androidx.fragment.app.FragmentActivity;
 
 import com.example.gymmanager.datos.GymManagerDatabase;
 import com.example.gymmanager.logica.CalendarioSemanal;
+import com.example.gymmanager.logica.ValidacionesClase;
 import com.example.gymmanager.modelo.Clase;
 import com.example.gymmanager.modelo.Usuario;
 
@@ -198,25 +199,30 @@ public class ClasesFragment extends Fragment {
     private void mostrarClasesDelDia() {
         int idUsuario = ((InicioClienteActivity) requireActivity()).getIdUsuario();
         List<Clase> clasesDelDia = CalendarioSemanal.clasesDelDia(todasLasClases, diaSeleccionado);
+        long ahora = System.currentTimeMillis();
         listaClases.removeAllViews();
         for (Clase clase : clasesDelDia) {
             int disponibles = disponiblesPorClase.get(clase.getIdClase());
+            boolean finalizada = ValidacionesClase.estaFinalizada(
+                    clase.getFecha(), clase.getHora(), ahora);
 
             View fila = getLayoutInflater().inflate(R.layout.item_clase_cliente, listaClases, false);
             TextView textoNombre = fila.findViewById(R.id.textoNombreClaseCliente);
             TextView textoClase = fila.findViewById(R.id.textoDatosClaseCliente);
             TextView textoPlazas = fila.findViewById(R.id.textoPlazasClaseCliente);
             TextView textoCompleta = fila.findViewById(R.id.textoClaseCompleta);
+            TextView textoFinalizada = fila.findViewById(R.id.textoClaseFinalizada);
             Button botonVerClase = fila.findViewById(R.id.botonVerClase);
 
             textoNombre.setText(clase.getNombre());
             textoClase.setText(getString(R.string.datos_clase_cliente, clase.getFecha(),
                     clase.getHora(), clase.getCapacidad()));
-            // Con plazas se muestra cuántas quedan; sin plazas, el aviso de clase completa.
+            // Una clase finalizada solo muestra "Finalizada"; si no, plazas libres o clase completa.
             textoPlazas.setText(getResources().getQuantityString(
                     R.plurals.plazas_disponibles_cliente, disponibles, disponibles));
-            textoPlazas.setVisibility(disponibles > 0 ? View.VISIBLE : View.GONE);
-            textoCompleta.setVisibility(disponibles <= 0 ? View.VISIBLE : View.GONE);
+            textoFinalizada.setVisibility(finalizada ? View.VISIBLE : View.GONE);
+            textoPlazas.setVisibility(!finalizada && disponibles > 0 ? View.VISIBLE : View.GONE);
+            textoCompleta.setVisibility(!finalizada && disponibles <= 0 ? View.VISIBLE : View.GONE);
             botonVerClase.setOnClickListener(v -> {
                 Intent intent = new Intent(requireActivity(), DetalleClaseActivity.class);
                 intent.putExtra("idUsuario", idUsuario);

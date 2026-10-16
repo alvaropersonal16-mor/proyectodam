@@ -39,6 +39,17 @@
             android:text="@string/clase_completa"
             android:visibility="gone" />
 
+        <!-- Clase cuya fecha y hora de inicio ya han pasado: se consulta, pero no se reserva. -->
+        <TextView
+            android:id="@+id/textoClaseFinalizada"
+            style="@style/Texto.Estado"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/clase_finalizada"
+            android:textColor="@color/texto_secundario"
+            android:visibility="gone" />
+
         <Button
             android:id="@+id/botonVerClase"
             style="@style/Boton.Secundario"

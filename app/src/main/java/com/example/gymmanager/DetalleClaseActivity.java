@@ -15,6 +15,7 @@ import android.widget.TextView;
 
 import com.example.gymmanager.datos.GymManagerDatabase;
 import com.example.gymmanager.logica.GestorReservas;
+import com.example.gymmanager.logica.ValidacionesClase;
 import com.example.gymmanager.modelo.Clase;
 import com.example.gymmanager.modelo.Usuario;
 
@@ -122,10 +123,20 @@ public class DetalleClaseActivity extends AppCompatActivity {
                     textoFechaClase.setText("Fecha: " + clase.getFecha());
                     textoHoraClase.setText("Hora: " + clase.getHora());
                     textoCapacidadClase.setText("Capacidad: " + clase.getCapacidad() + " personas");
-                    textoPlazasDisponibles.setText("Plazas disponibles: " + plazasDisponibles);
+                    boolean finalizada = ValidacionesClase.estaFinalizada(clase.getFecha(),
+                            clase.getHora(), System.currentTimeMillis());
+                    if (finalizada) {
+                        textoPlazasDisponibles.setText(R.string.clase_finalizada);
+                    } else {
+                        textoPlazasDisponibles.setText("Plazas disponibles: " + plazasDisponibles);
+                    }
 
                     if (usuario.getEsAdministrador()) {
                         botonReservar.setText("Solo clientes pueden reservar");
+                    } else if (!ValidacionesClase.fechaHoraValidas(clase.getFecha(), clase.getHora())) {
+                        botonReservar.setText(R.string.boton_fecha_invalida);
+                    } else if (finalizada) {
+                        botonReservar.setText(R.string.boton_clase_finalizada);
                     } else if (yaReservada) {
                         botonReservar.setText("Ya tienes una reserva");
                     } else if (plazasDisponibles <= 0) {

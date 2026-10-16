@@ -1259,4 +1259,55 @@ Que cada cliente tenga un código QR real, único y persistente en la pestaña M
 
 ### Punto de continuación — Ticket 27
 
-Pendiente de definir con el usuario.
+Ticket 27 realizado: bloqueo de reservas y cancelaciones de clases finalizadas (ver su apartado).
+
+## Ticket 27 — Clases finalizadas y conservación de reservas históricas
+
+Fecha del registro: 16/10/2026.
+Tiempo aproximado de implementación: no registrado en el traspaso; no se estima sin datos.
+
+### Implementación revisada
+
+- Se considera una clase «Finalizada» desde su fecha y hora de inicio, incluido el instante exacto de comienzo. El modelo no tiene duración ni hora de fin; esta etiqueta significa que la clase ya ha comenzado.
+- `logica/ValidacionesClase.java` centraliza la interpretación de fecha y hora local del dispositivo. Exige `dd/MM/yyyy` y `HH:mm`, comprueba fechas reales con `setLenient(false)` y acepta valores nulos sin lanzar una excepción. `estaFinalizada` identifica clases ya comenzadas; `admiteCambios` solo admite clases futuras con datos válidos. Una fecha inválida no se etiqueta como finalizada, pero tampoco permite reservar ni cancelar.
+- `logica/GestorReservas.java` comprueba fecha y hora dentro de `runInTransaction` antes de insertar una reserva. Mantiene las comprobaciones de usuario, rol cliente, duplicados y aforo. El nuevo método `cancelar` busca la reserva entre las del propio usuario, vuelve a consultar la clase y solo elimina si todavía es futura y válida, dentro de otra transacción. No permite cancelar reservas ajenas.
+- Las llamadas de producción utilizan la hora actual al solicitar la operación al gestor. Las sobrecargas con `ahoraMillis` permiten probar los límites temporales con una referencia fija, sin depender del día de ejecución.
+- `ClasesFragment.java` muestra «Finalizada» en lugar de las plazas o «Clase completa» para clases pasadas. `DetalleClaseActivity.java` muestra el estado y mantiene desactivada la reserva si la clase ya ha comenzado o tiene fecha u hora inválidas.
+- `MisClasesFragment.java` conserva visibles las reservas históricas, muestra «Finalizada» y oculta su botón de cancelación. Las cancelaciones confirmadas pasan por `GestorReservas.cancelar`, de modo que la regla se vuelve a comprobar aunque la pantalla se hubiera abierto antes del inicio de la clase.
+- Recursos implicados: `item_clase_cliente.xml`, `item_reserva.xml` y `values/strings.xml`, con las etiquetas y los textos nuevos.
+- No se borran reservas por el paso del tiempo ni se añaden entidades, consultas DAO, dependencias o migraciones. Se mantiene el esquema y la versión 2 de Room.
+
+### Pruebas y ajuste del test QR
+
+- `ValidacionesClaseTest.java` pasa de 7 a 22 tests: clases de ayer, de hoy antes y después de la hora, comienzo exacto, un minuto antes, fechas futuras y antiguas, año bisiesto, fechas imposibles, horas fuera de rango, formatos incorrectos y datos nulos. Los casos temporales usan una fecha de referencia fija.
+- `GestorReservasTest.java` pasa de 5 a 19 tests con Room en memoria: restricciones temporales al reservar y cancelar, comienzo exacto, aforo de una clase futura, conservación del historial, reserva ajena o inexistente y rechazo de fechas y horas inválidas. También se adaptan los tests anteriores a la hora fija. Estos tests no abren `gymmanager.db`.
+- Según el traspaso del desarrollo, se ejecutaron y superaron 46 tests unitarios y 31 instrumentados antes de esta revisión. Los 31 instrumentados corresponden a `GestorReservasTest` (19), `GestorClasesTest` (6), `MigracionCodigoQrTest` (5) y `ExampleInstrumentedTest` (1). No se han repetido durante el cierre: la revisión no ha requerido cambiar código ni pruebas.
+- Se conserva el ajuste de `CodigoQrTest.java` para evitar el fallo aleatorio intermitente comunicado durante el desarrollo. La lectura de imágenes generadas usa `PURE_BARCODE` y comprueba 300 códigos aleatorios; un test adicional comprueba el detector general con tres códigos fijos de prueba. No se ha modificado `CodigoQr.java`, la generación del QR de producción ni los códigos persistidos.
+- Hallazgo del detector general de ZXing: el comentario de `CodigoQrTest` recoge fallos en torno al 0,5 % en una exploración de 20 000 códigos durante el desarrollo. Esa exploración no se ha repetido en el cierre y la cifra se registra como antecedente del desarrollo, no como una tasa general demostrada para lectores físicos. `PURE_BARCODE` comprueba la decodificación de una imagen limpia; no sustituye una prueba con cámara.
+
+### Revisión y pruebas del cierre
+
+- Se han leído `AGENTS.md` y este diario y revisado el diff completo de los 11 archivos recibidos, junto con sus llamadas y recursos. No se han detectado errores bloqueantes ni cambios ajenos al alcance comunicado. Durante el cierre solo se modifica este diario; no se cambia el código de producción ni los tests.
+- El primer intento de Gradle no pudo crear el bloqueo del Wrapper en `C:\.gradle`. Se resolvió indicando `GRADLE_USER_HOME=C:\Users\Usuario\.gradle` y utilizando el JDK de Android Studio mediante `JAVA_HOME` y `-Dorg.gradle.java.home`, sin modificar la configuración del proyecto.
+- Ejecutado con el Gradle Wrapper: `:app:assembleDebug` y `:app:testDebugUnitTest --rerun`, con `BUILD SUCCESSFUL`. El APK estaba actualizado (`UP-TO-DATE`) y la tarea de tests se ejecutó de nuevo.
+- Informes XML de esta ejecución: 46 tests superados, sin fallos, errores ni omisiones: `ExampleUnitTest` (1), `CalendarioSemanalTest` (11), `CodigoQrTest` (9), `ValidacionesClaseTest` (22) y `SeguridadContrasenasTest` (3).
+- `git diff --check` sin errores de espacios; Git muestra avisos de conversión LF/CRLF.
+- No se ha instalado ni desinstalado la aplicación ni ejecutado operaciones en el emulador durante este cierre. La base real y sus QR, comunicados como intactos en el traspaso, no se han abierto ni modificado en esta revisión. No se incorporan bases de datos, copias de seguridad ni secretos al commit.
+
+### Limitaciones y pendientes
+
+- Escaneo QR pendiente con una cámara física. Los tests con imágenes limpias y los códigos fijos no garantizan la detección de todos los QR en condiciones reales.
+- La etiqueta «Finalizada» queda pendiente en las pantallas del administrador, incluida la consulta de reservas en la ficha del cliente; este ticket actualiza las pantallas del cliente.
+- Las pruebas visuales en horizontal siguen pendientes de mejorar. Los tickets anteriores registran espacio reducido y contenido que requiere desplazamiento con la barra inferior visible. En este cierre no se han repetido pruebas visuales ni se afirma que esas limitaciones estén resueltas.
+- La comparación depende del reloj y de la zona horaria del dispositivo, conforme al almacenamiento local de fecha y hora; no existe un servidor que proporcione una referencia independiente.
+- La etiqueta se calcula al cargar o volver a mostrar los datos; no hay un temporizador que la actualice automáticamente mientras la pantalla permanece abierta. La operación de reserva o cancelación vuelve a validar la fecha y hora en el gestor.
+
+### Qué explicar en la defensa
+
+- Diferencia entre presentación y regla de negocio: ocultar o desactivar un botón orienta al usuario; el gestor impide la operación cuando se solicita.
+- La condición es `inicio <= ahora` para «Finalizada» y `inicio > ahora` para permitir cambios, siempre con fecha y hora válidas.
+- La transacción agrupa la lectura, las comprobaciones y la escritura; la cancelación verifica además que la reserva pertenezca al usuario recibido.
+- El historial se conserva manteniendo los registros existentes de `Reserva`; no necesita una tabla nueva ni una migración.
+- Los tests unitarios comprueban las fechas sin Android; los instrumentados comprueban las operaciones con Room y datos de prueba. El ajuste del test QR afecta al modo de lectura de la prueba, no a los QR almacenados.
+
+El cierre se limita al Ticket 27; no se ha iniciado el Ticket 28.

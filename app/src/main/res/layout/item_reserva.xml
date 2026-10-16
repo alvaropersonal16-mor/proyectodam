@@ -23,6 +23,16 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp" />
 
+        <TextView
+            android:id="@+id/textoReservaFinalizada"
+            style="@style/Texto.Estado"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/clase_finalizada"
+            android:textColor="@color/texto_secundario"
+            android:visibility="gone" />
+
         <Button
             android:id="@+id/botonCancelarReserva"
             style="@style/Boton.Peligroso"
