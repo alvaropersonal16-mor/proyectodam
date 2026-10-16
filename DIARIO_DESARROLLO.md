@@ -1128,3 +1128,70 @@ Dar al cliente una barra inferior fija con cuatro pestañas (Mi QR, Clases, Mis 
 ### Punto de continuación — Ticket 25
 
 Pendiente de definir con el usuario.
+
+## Ticket 25 — Calendario semanal en la pestaña Clases
+
+Fecha del registro: 16/10/2026.
+
+### Objetivo
+
+Sustituir el listado de todas las clases juntas por un calendario semanal compacto (lunes a domingo) y la lista de clases del día seleccionado, ordenadas por hora. Sin modificar Room, DAO, entidades ni reglas de reserva, sin añadir dependencias y sin tocar las otras pestañas.
+
+### Solución implementada
+
+- **Formato real de los datos:** las fechas se guardan como texto `dd/MM/yyyy` y las horas como `HH:mm`. `ClaseDao.obtenerTodas()` ya devuelve las clases ordenadas por fecha y hora, así que no se añadió ninguna consulta: se filtra la lista en Java por el día elegido, suficiente para un proyecto de este tamaño.
+- **Lógica sin Android:** nueva clase `logica/CalendarioSemanal` con métodos pequeños: `soloDia`, `lunesDeLaSemana`, `diasDeLaSemana`, `sumarDias`, `mismoDia`, `formatearFecha`, `mesYAnio`, `descripcionDia` y `clasesDelDia` (filtra por fecha y ordena por hora). Usa `Calendar` porque `java.time` no está disponible en Android 7 (minSdk 24) sin ampliar el proyecto.
+- **Pantalla:** `fragment_clases.xml` muestra, bajo el saludo, la cabecera con el mes y año y las flechas ‹ y › de semana anterior y siguiente, la fila de siete días y la lista de tarjetas. Cada día es un `item_dia_calendario.xml` (abreviatura LUN, MAR, MIÉ... y número en dos líneas) que `ClasesFragment` añade en Java; el día elegido usa `fondo_dia_seleccionado` y los colores de la paleta. Se mantienen las tarjetas `MaterialCardView` del Ticket 23 y la barra inferior del Ticket 24.
+- **Funcionamiento:**
+  - Al abrir se selecciona la fecha actual.
+  - Pulsar un día actualiza la lista sin abrir otra Activity ni volver a leer Room.
+  - Al cambiar de semana se suman o restan 7 días, de modo que se mantiene el mismo día de la semana. El mes y año de la cabecera son los del día elegido.
+  - VER CLASE abre el detalle existente con el `idUsuario` correcto; al volver se conserva el día y se recargan los datos en `onResume`.
+  - El día elegido se guarda en `onSaveInstanceState` para conservarlo al girar el dispositivo.
+  - Si el día no tiene clases se muestra "No hay clases programadas para este día".
+  - Los datos son los reales de Room: no se añadieron clases de ejemplo.
+- **Clases pasadas:** no se ocultan; siguen apareciendo al consultar fechas anteriores. La etiqueta "Finalizada" y la prohibición de reservarlas se dejan para un ticket posterior, tanto en interfaz como en lógica de negocio, para no dejar reglas inconsistentes.
+- Accesibilidad: cada día tiene `contentDescription` con su nombre completo (por ejemplo "lunes 12 de octubre") y las flechas tienen descripción.
+
+### Archivos
+
+- Creados (3): `logica/CalendarioSemanal.java`, `res/layout/item_dia_calendario.xml` y `test/.../logica/CalendarioSemanalTest.java`.
+- Modificados (3): `ClasesFragment.java`, `fragment_clases.xml` y `strings.xml` (días abreviados, semana anterior y siguiente, flechas y "No hay clases programadas para este día").
+- Se elimina el título "Próximas clases" de la pestaña, sustituido por el calendario.
+
+### Pruebas automáticas
+
+- Antes de compilar se borraron los informes de tests anteriores.
+- `:app:assembleDebug`, `:app:assembleDebugAndroidTest` y `:app:testDebugUnitTest --rerun`: `BUILD SUCCESSFUL` (con el JDK de Android Studio).
+- Tests unitarios: 22 de 22 superados (los 11 anteriores más 11 nuevos de `CalendarioSemanalTest`: semana de lunes a domingo, domingo y lunes dentro de su semana, semana que cruza de mes, suma y resta de 7 días con cambio de año, mes y año en español, comparación de días, filtrado y orden por hora, día sin clases y clases pasadas).
+- Tests instrumentados con `adb install -r` y `am instrument`, sin desinstalar la app: `OK (12 tests)` en `emulator-5554`.
+- Las ejecuciones del cierre (compilación, tests unitarios y `git diff --check`) se indican en el apartado "Pruebas del cierre".
+
+### Comprobaciones realizadas en el emulador (Android 16)
+
+- Al abrir se selecciona el viernes 16/10/2026 y aparece "No hay clases programadas para este día".
+- Días con clases: MIÉ 14 muestra Cross training, LUN 12 muestra Yoga y MIÉ 28 muestra SPINNING, con sus plazas.
+- Cambio de semana: mantiene el mismo día de la semana. La cabecera pasa de Octubre 2026 a Noviembre 2026 y, avanzando 9 semanas más, a Enero 2027 (cambio de año); retrocediendo vuelve a Octubre 2026.
+- Detalle: al entrar desde el 28/10 y volver, se conserva el 28/10 y los datos se recargan.
+- Giro a horizontal: se conserva la fecha y el calendario se ve completo.
+- Modo claro y oscuro: el día seleccionado, las flechas y las tarjetas se leen bien.
+- Varias clases el mismo día: se probó en un usuario Android temporal con su propia base de datos (eliminado al terminar). El 12/10 tenía Yoga (18:00) y otra clase creada después a las 11:05, y salen ordenadas por hora.
+- `gymmanager.db` del usuario real no se modificó y no se reservó ni canceló nada con los usuarios reales.
+
+### Limitaciones y pendientes
+
+- Orientación horizontal: con la barra inferior visible, las tarjetas quedan bajo el calendario y hay que desplazar el contenido (misma limitación que en las otras pestañas).
+- Conservación de la fecha entre pestañas: al salir de Clases y volver desde otra pestaña, el calendario vuelve a la fecha de hoy; solo se conserva al volver del detalle o al girar la pantalla. Se resolvería guardando el día en `InicioClienteActivity`.
+- Clases pasadas: siguen siendo visibles y reservables; la etiqueta "Finalizada" y la prohibición de reservar se implementarán en un ticket posterior.
+- El día actual no se marca de forma especial; solo se selecciona al abrir.
+- Incidencia en la prueba: al crear las clases de prueba en el usuario temporal por adb, el campo Nombre no recibió bien el texto y una clase quedó con el nombre "Pr". Solo afectó a esa base temporal, que ya no existe.
+
+### Pruebas del cierre
+
+- Ejecutado en el cierre, con los informes de tests borrados antes: `:app:assembleDebug` y `:app:testDebugUnitTest --rerun` con `BUILD SUCCESSFUL`; 22 de 22 tests unitarios superados (ExampleUnitTest 1, CalendarioSemanalTest 11, ValidacionesClaseTest 7, SeguridadContrasenasTest 3).
+- Los 12 tests instrumentados no se repitieron en el cierre; su resultado (`OK (12 tests)`) corresponde a la ejecución durante el desarrollo, con el mismo código.
+- `git diff --check` sin errores de espacios en los archivos del ticket.
+
+### Punto de continuación — Ticket 26
+
+Pendiente de definir con el usuario (por ejemplo, tratamiento de las clases pasadas).

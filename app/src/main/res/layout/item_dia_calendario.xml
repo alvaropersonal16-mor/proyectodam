@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Un día del calendario semanal: abreviatura y número en dos líneas.
+     Java cambia el fondo y el color cuando es el día seleccionado. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:background="?attr/selectableItemBackgroundBorderless"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center"
+    android:minHeight="56dp"
+    android:textColor="@color/texto_secundario"
+    android:textSize="14sp" />

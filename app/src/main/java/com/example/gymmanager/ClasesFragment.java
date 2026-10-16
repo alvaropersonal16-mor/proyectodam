@@ -1,6 +1,7 @@
 package com.example.gymmanager;
 
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -13,25 +14,59 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 
 import com.example.gymmanager.datos.GymManagerDatabase;
+import com.example.gymmanager.logica.CalendarioSemanal;
 import com.example.gymmanager.modelo.Clase;
 import com.example.gymmanager.modelo.Usuario;
 
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-// Sección "Clases": listado de clases disponibles con acceso al detalle y la reserva.
+// Sección "Clases": calendario semanal y clases del día seleccionado, con acceso al
+// detalle y la reserva.
 public class ClasesFragment extends Fragment {
 
+    private static final String CLAVE_DIA_SELECCIONADO = "diaSeleccionado";
+
     private final ExecutorService ejecutorDatos = Executors.newSingleThreadExecutor();
+    private Calendar diaSeleccionado;
+    // Todas las clases leídas de Room y sus plazas libres (por idClase).
+    private List<Clase> todasLasClases = new ArrayList<>();
+    private Map<Integer, Integer> disponiblesPorClase = new HashMap<>();
+    private boolean clasesCargadas;
+
     private TextView textoSaludo;
+    private TextView textoMesAnio;
     private TextView textoEstadoClases;
+    private LinearLayout filaDias;
     private LinearLayout listaClases;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // Al girar el dispositivo se recupera el día elegido; si no, se empieza en hoy.
+        diaSeleccionado = CalendarioSemanal.soloDia(Calendar.getInstance());
+        if (savedInstanceState != null && savedInstanceState.containsKey(CLAVE_DIA_SELECCIONADO)) {
+            Calendar guardado = Calendar.getInstance();
+            guardado.setTimeInMillis(savedInstanceState.getLong(CLAVE_DIA_SELECCIONADO));
+            diaSeleccionado = CalendarioSemanal.soloDia(guardado);
+        }
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle estado) {
+        super.onSaveInstanceState(estado);
+        estado.putLong(CLAVE_DIA_SELECCIONADO, diaSeleccionado.getTimeInMillis());
+    }
 
     @Nullable
     @Override
@@ -44,14 +79,26 @@ public class ClasesFragment extends Fragment {
     public void onViewCreated(@NonNull View vista, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(vista, savedInstanceState);
         textoSaludo = vista.findViewById(R.id.textoSaludo);
+        textoMesAnio = vista.findViewById(R.id.textoMesAnio);
         textoEstadoClases = vista.findViewById(R.id.textoEstadoClases);
+        filaDias = vista.findViewById(R.id.filaDias);
         listaClases = vista.findViewById(R.id.listaClases);
+
+        Button botonSemanaAnterior = vista.findViewById(R.id.botonSemanaAnterior);
+        Button botonSemanaSiguiente = vista.findViewById(R.id.botonSemanaSiguiente);
+        // Al cambiar de semana se mueve el día elegido 7 días: sigue siendo el mismo día de la semana.
+        botonSemanaAnterior.setOnClickListener(v ->
+                seleccionarDia(CalendarioSemanal.sumarDias(diaSeleccionado, -7)));
+        botonSemanaSiguiente.setOnClickListener(v ->
+                seleccionarDia(CalendarioSemanal.sumarDias(diaSeleccionado, 7)));
+
+        dibujarCalendario();
     }
 
     @Override
     public void onResume() {
         super.onResume();
-        // También refresca el listado al volver desde el detalle de una clase.
+        // También refresca los datos al volver desde el detalle de una clase.
         cargarClases();
     }
 
@@ -85,18 +132,20 @@ public class ClasesFragment extends Fragment {
                         : getString(R.string.saludo_usuario, nombre.trim());
 
                 List<Clase> clases = baseDatos.claseDao().obtenerTodas();
-                List<Integer> disponiblesPorClase = new ArrayList<>();
+                Map<Integer, Integer> disponibles = new HashMap<>();
                 for (Clase clase : clases) {
-                    // Las plazas disponibles ocupan la misma posición que su clase.
                     int inscritos = baseDatos.reservaDao().contarPorClase(clase.getIdClase());
-                    disponiblesPorClase.add(clase.getCapacidad() - inscritos);
+                    disponibles.put(clase.getIdClase(), clase.getCapacidad() - inscritos);
                 }
                 actividad.runOnUiThread(() -> {
                     if (!isAdded()) {
                         return;
                     }
                     textoSaludo.setText(saludo);
-                    mostrarClases(clases, disponiblesPorClase, idUsuario);
+                    todasLasClases = clases;
+                    disponiblesPorClase = disponibles;
+                    clasesCargadas = true;
+                    mostrarClasesDelDia();
                 });
             } catch (RuntimeException error) {
                 Log.e("GymManager", "Error al cargar las clases del cliente", error);
@@ -110,12 +159,48 @@ public class ClasesFragment extends Fragment {
         });
     }
 
-    private void mostrarClases(List<Clase> clases, List<Integer> disponiblesPorClase,
-                               int idUsuario) {
+    // Cambia el día elegido y actualiza el calendario y la lista sin volver a leer Room.
+    private void seleccionarDia(Calendar dia) {
+        diaSeleccionado = dia;
+        dibujarCalendario();
+        if (clasesCargadas) {
+            mostrarClasesDelDia();
+        }
+    }
+
+    // Muestra el mes y los siete días de la semana del día seleccionado.
+    private void dibujarCalendario() {
+        textoMesAnio.setText(CalendarioSemanal.mesYAnio(diaSeleccionado));
+        filaDias.removeAllViews();
+        String[] abreviaturas = getResources().getStringArray(R.array.dias_semana_abreviados);
+        List<Calendar> dias = CalendarioSemanal.diasDeLaSemana(diaSeleccionado);
+        for (int indice = 0; indice < dias.size(); indice++) {
+            Calendar dia = dias.get(indice);
+            TextView textoDia = (TextView) getLayoutInflater()
+                    .inflate(R.layout.item_dia_calendario, filaDias, false);
+            textoDia.setText(abreviaturas[indice] + "\n" + dia.get(Calendar.DAY_OF_MONTH));
+            textoDia.setContentDescription(CalendarioSemanal.descripcionDia(dia));
+            if (CalendarioSemanal.mismoDia(dia, diaSeleccionado)) {
+                marcarComoSeleccionado(textoDia);
+            }
+            textoDia.setOnClickListener(v -> seleccionarDia(dia));
+            filaDias.addView(textoDia);
+        }
+    }
+
+    private void marcarComoSeleccionado(TextView textoDia) {
+        textoDia.setBackgroundResource(R.drawable.fondo_dia_seleccionado);
+        textoDia.setTextColor(ContextCompat.getColor(requireContext(),
+                R.color.color_sobre_primario_contenedor));
+        textoDia.setTypeface(null, Typeface.BOLD);
+    }
+
+    private void mostrarClasesDelDia() {
+        int idUsuario = ((InicioClienteActivity) requireActivity()).getIdUsuario();
+        List<Clase> clasesDelDia = CalendarioSemanal.clasesDelDia(todasLasClases, diaSeleccionado);
         listaClases.removeAllViews();
-        for (int indice = 0; indice < clases.size(); indice++) {
-            Clase clase = clases.get(indice);
-            int disponibles = disponiblesPorClase.get(indice);
+        for (Clase clase : clasesDelDia) {
+            int disponibles = disponiblesPorClase.get(clase.getIdClase());
 
             View fila = getLayoutInflater().inflate(R.layout.item_clase_cliente, listaClases, false);
             TextView textoNombre = fila.findViewById(R.id.textoNombreClaseCliente);
@@ -141,8 +226,8 @@ public class ClasesFragment extends Fragment {
             listaClases.addView(fila);
         }
 
-        textoEstadoClases.setText(R.string.no_hay_clases);
-        textoEstadoClases.setVisibility(clases.isEmpty() ? View.VISIBLE : View.GONE);
+        textoEstadoClases.setText(R.string.no_hay_clases_dia);
+        textoEstadoClases.setVisibility(clasesDelDia.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     @Override
