@@ -1047,4 +1047,84 @@ El plural de las plazas disponibles se añadió al cerrar el ticket (en la prime
 
 ### Punto de continuación — Ticket 24
 
-Barra superior con flecha de volver y opción de cerrar sesión.
+Navegación inferior del cliente con cuatro pestañas (finalmente implementada en el Ticket 24); la barra superior con flecha de volver queda para un ticket posterior.
+
+## Ticket 24 — Navegación inferior del cliente
+
+Fecha del registro: 16/10/2026.
+
+### Objetivo
+
+Dar al cliente una barra inferior fija con cuatro pestañas (Mi QR, Clases, Mis clases y Perfil) que se mantiene visible al cambiar de sección. Sin modificar entidades, DAO, Room, reglas de reserva ni autenticación, sin añadir dependencias y sin implementar el QR real ni el calendario semanal.
+
+### Arquitectura: una Activity contenedora y cuatro fragments
+
+- `InicioClienteActivity` pasa a ser la pantalla contenedora: `activity_inicio_cliente.xml` tiene un `FragmentContainerView` (`contenedorSeccion`) y un `BottomNavigationView` de Material (`barraNavegacionCliente`, menú `menu/menu_cliente.xml`, etiquetas siempre visibles).
+- Al elegir una pestaña, `mostrarSeccion` hace `replace` del fragment. La barra pertenece a la Activity, así que no se recrea al cambiar de sección.
+- Al entrar se abre Clases (`setSelectedItemId` solo si `savedInstanceState == null`); al girar la pantalla Android restaura la pestaña y el fragment.
+- Se eligieron fragments (en lugar de cuatro Activities con la barra repetida) porque es la forma estándar de tener secciones bajo una barra común y no requiere librerías nuevas: `appcompat` ya incluye `androidx.fragment`.
+
+### Las cuatro pestañas
+
+- **Mi QR** (`MiQrFragment`, `fragment_mi_qr.xml`): tarjeta con el icono QR y el texto "Aquí se mostrará tu código QR personal." No genera ningún QR ni usa la base de datos.
+- **Clases** (`ClasesFragment`, `fragment_clases.xml`): el listado anterior de `InicioClienteActivity` (saludo, tarjetas del Ticket 23, plurales de plazas y "Clase completa"). VER CLASE abre `DetalleClaseActivity` con el usuario y la clase; al volver se refresca en `onResume`.
+- **Mis clases** (`MisClasesFragment`, `fragment_mis_clases.xml`): la antigua `MisReservasActivity` convertida en fragment, con el mismo diálogo de confirmación "Sí, cancelar" / "Volver".
+- **Perfil** (`PerfilFragment`, `fragment_perfil.xml`): nombre y correo del usuario autenticado en una tarjeta y botón CERRAR SESIÓN. No muestra contraseña ni hash.
+- Icono nuevo `drawable/ic_mis_clases.xml` (Material "list", Apache 2.0); se usan `ic_qr`, `ic_calendario` e `ic_perfil` del Ticket 22. Textos nuevos en `strings.xml` (pestañas, texto de Mi QR y CERRAR SESIÓN).
+
+### Paso del idUsuario y reutilización de la lógica
+
+- `InicioClienteActivity` lee `idUsuario` del Intent una sola vez (si no es válido, avisa y cierra) y lo expone con `getIdUsuario()`. Cada fragment lo obtiene de su Activity, de modo que todas las pestañas usan el mismo cliente autenticado.
+- La lógica de clases y reservas no se duplica: el código de `InicioClienteActivity` y `MisReservasActivity` se movió a los fragments con los mismos accesos a Room y las mismas comprobaciones de rol (un administrador no puede usar estas pantallas). Los hilos siguen siendo un `ExecutorService` por fragment y los resultados se ignoran si el fragment ya no está añadido (`isAdded()`).
+- No se modifican entidades, DAO, Room, `GestorReservas` ni las reglas de capacidad.
+
+### Eliminación de archivos antiguos
+
+- Se comprobó con una búsqueda que `MisReservasActivity.java` y `activity_mis_reservas.xml` solo se referenciaban entre sí (y en un comentario), y se eliminaron junto con su entrada del `AndroidManifest.xml`. El primer intento de borrado lo denegó el sistema; se repitió tras la confirmación explícita.
+
+### Corrección de la navegación Atrás
+
+- Antes, `MainActivity` no se cerraba al iniciar sesión, por lo que Atrás desde la pantalla principal volvía al login con la sesión abierta (para cliente y administrador).
+- Ahora `MainActivity` llama a `finish()` tras abrir `InicioAdminActivity` o `InicioClienteActivity`. No se modifican las reglas de autenticación.
+- CERRAR SESIÓN del cliente abre `MainActivity` con `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK`: se borran las pantallas anteriores y Atrás sale de la app.
+
+### Incidencia visual inicial
+
+- Problema: en la primera versión solo se veía la etiqueta de la pestaña activa y quedaba una franja vacía debajo de la barra.
+- Causa: con cuatro opciones, Material muestra por defecto solo la etiqueta de la seleccionada, y la Activity añadía además el margen inferior del sistema sobre la barra.
+- Solución: `app:labelVisibilityMode="labeled"` en la barra, y la Activity ya no aplica padding inferior (la barra respeta por sí misma la barra del sistema).
+
+### Pruebas automáticas (ejecutadas durante el desarrollo y repetidas en el cierre)
+
+- Durante el desarrollo, con el código final: `:app:assembleDebug`, `:app:assembleDebugAndroidTest` y `:app:testDebugUnitTest --rerun` con `BUILD SUCCESSFUL`; 11 de 11 tests unitarios; 12 instrumentados (`OK (12 tests)`) en `emulator-5554` con `adb install -r` y `am instrument`. Se usó el JDK de Android Studio por la incidencia de `jlink` del Ticket 23.
+- Las ejecuciones del cierre (compilación y tests unitarios) se indican en el apartado "Pruebas del cierre".
+
+### Comprobaciones visuales realizadas en el emulador (Android 16)
+
+- Las cuatro pestañas en modo claro y oscuro: la barra queda fija y no tapa contenido.
+- Datos correctos: Clases con 3 clases y sus plazas; Mis clases con SPINNING; Perfil con el nombre y correo del cliente. Con el segundo cliente (`cliente2`): Perfil con sus datos y Mis clases solo con "Cross training".
+- Detalle de clase con el usuario correcto y vuelta a la pestaña Clases con la barra.
+- Diálogo de cancelación en Mis clases (claro y oscuro): "Volver" y cerrar con Atrás no cancelan la reserva real.
+- Orientación horizontal de las cuatro pestañas en claro y oscuro: el contenido se desplaza por encima de la barra.
+- Atrás: sale de la app para cliente, segundo cliente y administrador; tras CERRAR SESIÓN aparece el login con los campos vacíos y Atrás sale de la app.
+
+### Prueba de reserva y cancelación en un usuario Android temporal
+
+- Para no modificar los datos reales se creó un usuario temporal de Android (con su propia base de datos) en el emulador, donde se probó: sin reservas → reservar Yoga (Clases pasa de 15 a 14 plazas y Mis clases muestra la reserva) → "Sí, cancelar" (Mis clases vacío y Clases vuelve a 15). El usuario temporal se eliminó después.
+- `gymmanager.db` del usuario real no se modificó y no se reservó ni canceló nada con los usuarios reales.
+
+### Pendiente de comprobar o resolver (no realizado)
+
+- Accesibilidad de CERRAR SESIÓN en horizontal: con la barra visible queda parcialmente tapado y hay que desplazar el contenido; no se ha comprobado a mano que el botón se alcance con scroll.
+- El administrador no tiene todavía cierre de sesión (tras la corrección de Atrás, para cambiar de usuario debe cerrar la app).
+- Acceso del cliente a otras pantallas y orientación horizontal de las pantallas del administrador, no revisadas en este ticket.
+- Mi QR y el calendario semanal siguen sin implementarse (no era objetivo de este ticket).
+
+### Pruebas del cierre
+
+- Ejecutado en el cierre (con los informes de tests anteriores borrados): `:app:assembleDebug` y `:app:testDebugUnitTest --rerun` con `BUILD SUCCESSFUL`; 11 de 11 tests unitarios superados (ValidacionesClaseTest 7, SeguridadContrasenasTest 3, ExampleUnitTest 1).
+- Los 12 tests instrumentados no se repitieron en el cierre; su resultado (`OK (12 tests)`) corresponde a la ejecución durante el desarrollo, con el mismo código.
+
+### Punto de continuación — Ticket 25
+
+Pendiente de definir con el usuario.

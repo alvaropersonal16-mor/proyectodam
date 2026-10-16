@@ -2,18 +2,19 @@ package com.example.gymmanager;
 
 import android.os.Bundle;
 import android.util.Log;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
 
 import com.example.gymmanager.datos.GymManagerDatabase;
 import com.example.gymmanager.modelo.Clase;
@@ -25,69 +26,54 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class MisReservasActivity extends AppCompatActivity {
+// Sección "Mis clases": reservas del cliente con la opción de cancelarlas.
+// Es la antigua MisReservasActivity convertida en fragment.
+public class MisClasesFragment extends Fragment {
 
     private final ExecutorService ejecutorDatos = Executors.newSingleThreadExecutor();
     private int idUsuario;
     private TextView textoReservas;
     private LinearLayout listaReservas;
 
+    @Nullable
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
-
-
-
-        setContentView(R.layout.activity_mis_reservas);
-        Button botonVolver = findViewById(R.id.botonVolver);
-
-        botonVolver.setOnClickListener(v -> {
-            finish();
-        });
-
-        idUsuario = getIntent().getIntExtra("idUsuario", -1);
-        if (idUsuario <= 0) {
-            Toast.makeText(this, "No se ha recibido el usuario del login",
-                    Toast.LENGTH_SHORT).show();
-            finish();
-            return;
-        }
-        textoReservas = findViewById(R.id.textoReservas);
-        listaReservas = findViewById(R.id.listaReservas);
-
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
-        });
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup contenedor,
+                             @Nullable Bundle savedInstanceState) {
+        return inflater.inflate(R.layout.fragment_mis_clases, contenedor, false);
     }
 
     @Override
-    protected void onResume() {
+    public void onViewCreated(@NonNull View vista, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(vista, savedInstanceState);
+        idUsuario = ((InicioClienteActivity) requireActivity()).getIdUsuario();
+        textoReservas = vista.findViewById(R.id.textoReservas);
+        listaReservas = vista.findViewById(R.id.listaReservas);
+    }
+
+    @Override
+    public void onResume() {
         super.onResume();
-        if (idUsuario > 0 && !isFinishing()) {
-            cargarReservas();
-        }
+        cargarReservas();
     }
 
     private void cargarReservas() {
+        FragmentActivity actividad = requireActivity();
         listaReservas.removeAllViews();
         textoReservas.setVisibility(View.VISIBLE);
         textoReservas.setText("Cargando reservas...");
         ejecutorDatos.execute(() -> {
             try {
                 GymManagerDatabase baseDatos = GymManagerDatabase.obtenerInstancia(
-                        getApplicationContext());
+                        actividad.getApplicationContext());
                 Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
                 if (usuario == null || usuario.getEsAdministrador()) {
-                    runOnUiThread(() -> {
-                        if (isFinishing() || isDestroyed()) {
+                    actividad.runOnUiThread(() -> {
+                        if (!isAdded()) {
                             return;
                         }
-                        Toast.makeText(this, "Usuario cliente no válido",
+                        Toast.makeText(actividad, "Usuario cliente no válido",
                                 Toast.LENGTH_SHORT).show();
-                        finish();
+                        actividad.finish();
                     });
                     return;
                 }
@@ -99,11 +85,11 @@ public class MisReservasActivity extends AppCompatActivity {
                     clases.add(baseDatos.claseDao().buscarPorId(reserva.getIdClase()));
                 }
 
-                runOnUiThread(() -> mostrarReservas(reservas, clases));
+                actividad.runOnUiThread(() -> mostrarReservas(reservas, clases));
             } catch (RuntimeException error) {
                 Log.e("GymManager", "Error al cargar las reservas del cliente", error);
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) {
+                actividad.runOnUiThread(() -> {
+                    if (!isAdded()) {
                         return;
                     }
                     textoReservas.setText("No se han podido cargar las reservas. Inténtalo de nuevo.");
@@ -113,7 +99,7 @@ public class MisReservasActivity extends AppCompatActivity {
     }
 
     private void mostrarReservas(List<Reserva> reservas, List<Clase> clases) {
-        if (isFinishing() || isDestroyed()) {
+        if (!isAdded()) {
             return;
         }
         listaReservas.removeAllViews();
@@ -142,7 +128,7 @@ public class MisReservasActivity extends AppCompatActivity {
 
     // La reserva solo se cancela si el usuario pulsa "Sí, cancelar".
     private void confirmarCancelacion(Reserva reserva, Button botonCancelar) {
-        new AlertDialog.Builder(this)
+        new AlertDialog.Builder(requireActivity())
                 .setMessage(R.string.confirmar_cancelar_reserva)
                 .setNegativeButton(R.string.volver_dialogo, null)
                 .setPositiveButton(R.string.si_cancelar,
@@ -152,32 +138,33 @@ public class MisReservasActivity extends AppCompatActivity {
 
     private void cancelarReserva(Reserva reserva, Button botonCancelar) {
         // Solo se permite eliminar una reserva cargada para este usuario.
+        FragmentActivity actividad = requireActivity();
         if (reserva.getIdUsuario() != idUsuario) {
-            Toast.makeText(this, "No puedes cancelar esta reserva", Toast.LENGTH_SHORT).show();
+            Toast.makeText(actividad, "No puedes cancelar esta reserva", Toast.LENGTH_SHORT).show();
             return;
         }
         botonCancelar.setEnabled(false);
         ejecutorDatos.execute(() -> {
             try {
                 GymManagerDatabase baseDatos = GymManagerDatabase.obtenerInstancia(
-                        getApplicationContext());
+                        actividad.getApplicationContext());
                 // @Delete elimina únicamente el registro con este idReserva.
                 baseDatos.reservaDao().eliminar(reserva);
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) {
+                actividad.runOnUiThread(() -> {
+                    if (!isAdded()) {
                         return;
                     }
-                    Toast.makeText(this, "Reserva cancelada", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(actividad, "Reserva cancelada", Toast.LENGTH_SHORT).show();
                     cargarReservas();
                 });
             } catch (RuntimeException error) {
                 Log.e("GymManager", "Error al cancelar la reserva", error);
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) {
+                actividad.runOnUiThread(() -> {
+                    if (!isAdded()) {
                         return;
                     }
                     botonCancelar.setEnabled(true);
-                    Toast.makeText(this, "No se ha podido cancelar la reserva. Inténtalo de nuevo.",
+                    Toast.makeText(actividad, "No se ha podido cancelar la reserva. Inténtalo de nuevo.",
                             Toast.LENGTH_SHORT).show();
                 });
             }
@@ -185,7 +172,7 @@ public class MisReservasActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void onDestroy() {
+    public void onDestroy() {
         ejecutorDatos.shutdown();
         super.onDestroy();
     }

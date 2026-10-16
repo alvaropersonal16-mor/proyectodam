@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/pestanaMiQr"
+        android:icon="@drawable/ic_qr"
+        android:title="@string/pestana_mi_qr" />
+    <item
+        android:id="@+id/pestanaClases"
+        android:icon="@drawable/ic_calendario"
+        android:title="@string/pestana_clases" />
+    <item
+        android:id="@+id/pestanaMisClases"
+        android:icon="@drawable/ic_mis_clases"
+        android:title="@string/pestana_mis_clases" />
+    <item
+        android:id="@+id/pestanaPerfil"
+        android:icon="@drawable/ic_perfil"
+        android:title="@string/pestana_perfil" />
+</menu>

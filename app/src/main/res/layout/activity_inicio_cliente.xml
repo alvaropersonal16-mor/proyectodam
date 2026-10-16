@@ -1,61 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Pantalla contenedora del cliente: arriba la sección activa (un fragment)
+     y abajo la barra de pestañas, que no cambia al moverse entre secciones. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
+    android:orientation="vertical"
     tools:context=".InicioClienteActivity">
 
-    <LinearLayout
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/contenedorSeccion"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/barraNavegacionCliente"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="24dp">
+        app:labelVisibilityMode="labeled"
+        app:menu="@menu/menu_cliente" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            style="@style/Texto.Marca"
-            android:text="GYMMANAGER" />
-
-        <TextView
-            android:id="@+id/textoSaludo"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:text="@string/saludo_generico"
-            style="@style/Texto.TituloPantalla" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:text="Próximas clases"
-            style="@style/Texto.TituloTarjeta" />
-
-        <TextView
-            android:id="@+id/textoEstadoClases"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:textSize="18sp" />
-
-        <LinearLayout
-            android:id="@+id/listaClases"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:orientation="vertical" />
-
-        <Button
-            android:id="@+id/botonMisReservas"
-            style="@style/Boton.Secundario"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="MIS RESERVAS" />
-
-    </LinearLayout>
-
-</ScrollView>
+</LinearLayout>

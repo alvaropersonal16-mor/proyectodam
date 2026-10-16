@@ -65,6 +65,12 @@
     <string name="email_cliente">Email: %1$s</string>
     <string name="fecha_hora_reserva">Fecha: %1$s · Hora: %2$s</string>
     <string name="cancelar_reserva">CANCELAR RESERVA</string>
+    <string name="pestana_mi_qr">Mi QR</string>
+    <string name="pestana_clases">Clases</string>
+    <string name="pestana_mis_clases">Mis clases</string>
+    <string name="pestana_perfil">Perfil</string>
+    <string name="mi_qr_explicacion">Aquí se mostrará tu código QR personal.</string>
+    <string name="cerrar_sesion">CERRAR SESIÓN</string>
     <string name="crear_clase">CREAR CLASE</string>
     <string name="editar_clase">Editar clase</string>
     <string name="titulo_crear_clase">Crear clase</string>

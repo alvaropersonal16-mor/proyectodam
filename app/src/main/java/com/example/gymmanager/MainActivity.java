@@ -120,10 +120,13 @@ public class MainActivity extends AppCompatActivity {
                 Intent intent = new Intent(MainActivity.this, InicioAdminActivity.class);
                 intent.putExtra("idUsuario", idUsuarioResultado);
                 startActivity(intent);
+                // Se cierra el login para que "Atrás" no vuelva a él con la sesión abierta.
+                finish();
             } else if (debeAbrirInicioCliente) {
                 Intent intent = new Intent(MainActivity.this, InicioClienteActivity.class);
                 intent.putExtra("idUsuario", idUsuarioResultado);
                 startActivity(intent);
+                finish();
             }
         });
     }
