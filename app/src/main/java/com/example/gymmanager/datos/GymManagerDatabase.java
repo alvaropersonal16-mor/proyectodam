@@ -9,21 +9,38 @@ import androidx.annotation.NonNull;
 import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
+import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
+import com.example.gymmanager.logica.CodigoQr;
 import com.example.gymmanager.modelo.Clase;
 import com.example.gymmanager.modelo.Reserva;
 import com.example.gymmanager.modelo.Usuario;
 import com.example.gymmanager.seguridad.SeguridadContrasenas;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Database(
         entities = {Usuario.class, Clase.class, Reserva.class},
-        version = 1,
+        version = 2,
         exportSchema = false
 )
 public abstract class GymManagerDatabase extends RoomDatabase {
 
     private static GymManagerDatabase instancia;
+
+    // Versión 1 a 2: añade el código del QR personal y se lo asigna a cada usuario que ya existe.
+    // No borra nada: solo añade una columna, rellena los códigos y crea el índice único.
+    public static final Migration MIGRACION_1_2 = new Migration(1, 2) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase baseDatos) {
+            baseDatos.execSQL("ALTER TABLE usuarios ADD COLUMN codigoQr TEXT");
+            asignarCodigosQrFaltantes(baseDatos);
+            baseDatos.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_usuarios_codigoQr` "
+                    + "ON `usuarios` (`codigoQr`)");
+        }
+    };
 
     // synchronized evita que dos hilos creen la instancia al mismo tiempo.
     public static synchronized GymManagerDatabase obtenerInstancia(Context contexto) {
@@ -32,7 +49,7 @@ public abstract class GymManagerDatabase extends RoomDatabase {
                     contexto.getApplicationContext(),
                     GymManagerDatabase.class,
                     "gymmanager.db"
-            ).addCallback(new RoomDatabase.Callback() {
+            ).addMigrations(MIGRACION_1_2).addCallback(new RoomDatabase.Callback() {
                 @Override
                 public void onCreate(@NonNull SupportSQLiteDatabase baseDatos) {
                     super.onCreate(baseDatos);
@@ -50,6 +67,8 @@ public abstract class GymManagerDatabase extends RoomDatabase {
                     // Segundo cliente para probar reservas entre varios usuarios.
                     crearUsuarioDemoSiNoExiste(baseDatos, "Cliente Pruebas",
                             "cliente2@gymmanager.test", "Cliente123!", false);
+                    // Solo rellena los códigos que faltan; los que ya existen no se tocan.
+                    asignarCodigosQrFaltantes(baseDatos);
                 }
             }).build();
         }
@@ -74,9 +93,26 @@ public abstract class GymManagerDatabase extends RoomDatabase {
         valores.put("contrasenaHash", SeguridadContrasenas.generarHash(contrasena, sal));
         valores.put("salContrasena", sal);
         valores.put("esAdministrador", esAdministrador ? 1 : 0);
+        valores.put("codigoQr", CodigoQr.generarCodigo());
 
         // Conserva el usuario existente si otra apertura ya ha insertado el mismo email.
         baseDatos.insert("usuarios", SQLiteDatabase.CONFLICT_IGNORE, valores);
+    }
+
+    // Reparación explícita e idempotente: asigna un código solo a los usuarios que no tienen
+    // ninguno (codigoQr IS NULL). Nunca cambia un código ya asignado.
+    public static void asignarCodigosQrFaltantes(SupportSQLiteDatabase baseDatos) {
+        List<Integer> usuariosSinCodigo = new ArrayList<>();
+        try (Cursor cursor = baseDatos.query(
+                "SELECT idUsuario FROM usuarios WHERE codigoQr IS NULL")) {
+            while (cursor.moveToNext()) {
+                usuariosSinCodigo.add(cursor.getInt(0));
+            }
+        }
+        for (int idUsuario : usuariosSinCodigo) {
+            baseDatos.execSQL("UPDATE usuarios SET codigoQr = ? WHERE idUsuario = ? "
+                    + "AND codigoQr IS NULL", new Object[]{CodigoQr.generarCodigo(), idUsuario});
+        }
     }
 
     private static void crearClaseDemoSiNoExiste(SupportSQLiteDatabase baseDatos) {

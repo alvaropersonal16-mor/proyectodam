@@ -1194,4 +1194,69 @@ Sustituir el listado de todas las clases juntas por un calendario semanal compac
 
 ### Punto de continuación — Ticket 26
 
-Pendiente de definir con el usuario (por ejemplo, tratamiento de las clases pasadas).
+Ticket 26 realizado: QR personal persistente (ver su apartado).
+
+## Ticket 26 — QR personal persistente
+
+Fecha del registro: 16/10/2026.
+
+### Objetivo
+
+Que cada cliente tenga un código QR real, único y persistente en la pestaña Mi QR: distinto para cada usuario, igual al cerrar sesión, reiniciar o actualizar la aplicación, visible sin Internet, sin datos personales y que permita identificar al cliente con un lector en el futuro. Sin lector QR, regeneración ni revocación en este ticket, y sin cambiar las reglas de reserva.
+
+### Decisión: UUID aleatorio persistente
+
+- Se comparó (A) un identificador aleatorio guardado en la base de datos con (B) derivar el contenido del `idUsuario`. Se eligió A: con B los ids son consecutivos (1, 2, 3...) y cualquiera podría fabricar el QR de otro usuario; con A el código no se puede adivinar y se podría regenerar o revocar en el futuro sin cambiar el `idUsuario`.
+- Contenido del QR: `gymmanager:qr:<UUID>` (UUID aleatorio de Java, 122 bits). El prefijo permite a un lector futuro rechazar QR de otras aplicaciones. No incluye nombre, correo, teléfono, contraseña ni hash.
+- Todos los usuarios, incluido el administrador, tienen código; solo se muestra en la pestaña Mi QR del cliente (el administrador no tiene esa pestaña).
+
+### Base de datos: columna `codigoQr` y migración Room 1 → 2
+
+- `Usuario` tiene un campo nuevo `codigoQr` (texto, admite nulos) con un índice único `index_usuarios_codigoQr`, que garantiza que dos usuarios no compartan el mismo código. `UsuarioDao` incorpora `buscarPorCodigoQr`, el punto de entrada para un futuro lector.
+- `GymManagerDatabase` pasa a `version = 2` con `MIGRACION_1_2`: `ALTER TABLE usuarios ADD COLUMN codigoQr TEXT`, asignación de un UUID distinto a cada usuario existente y creación del índice único. Solo añade datos: no borra ni modifica el resto de columnas, ni las clases ni las reservas.
+- No se usa `fallbackToDestructiveMigration`: sin migración, la aplicación fallaría en lugar de borrar datos.
+- Los códigos existentes nunca se regeneran automáticamente. Los usuarios de demostración nuevos reciben el código una sola vez al insertarse. Como red de seguridad existe `asignarCodigosQrFaltantes`, un método explícito e idempotente que solo rellena filas con `codigoQr IS NULL` (con `UPDATE ... AND codigoQr IS NULL`) y no hace nada si no hay ninguna; se llama en `onOpen` y en la propia migración. Por esta vía no se puede cambiar el código de un usuario que ya lo tiene.
+- Ni los logs ni los mensajes de error muestran el código: el único `Log.e` de la pestaña registra la excepción, no el UUID.
+
+### Copia de seguridad previa a la migración real
+
+- Antes de instalar la versión con migración sobre la base real del emulador se hizo una copia con la aplicación parada: `gymmanager.db`, `gymmanager.db-wal` y `gymmanager.db-shm` copiados juntos (el WAL tenía 387 KB de datos pendientes), con sus sumas MD5, y una copia consolidada en un solo archivo (`.backup` de SQLite sobre una copia de trabajo) más el esquema real de la versión 1.
+- Verificación: `PRAGMA integrity_check` devuelve `ok` tanto en el triple de archivos como en la copia consolidada, que conserva 3 usuarios, 3 clases y 2 reservas; los volcados SQL de ambas son idénticos y las sumas MD5 de los archivos copiados coinciden con las originales.
+- Ubicación definitiva: `C:\Users\Usuario\Documents\Backups\GymManager\pre_ticket26\` (fuera del repositorio). La base de datos y los códigos personales no se incluyen en el repositorio ni se publican en GitHub.
+- Resultado de la migración real: 3 usuarios migrados, cada uno con un código distinto; versión 2; `integrity_check` = `ok`; índice único y columna `TEXT` que admite nulos, tal como los espera Room; usuarios (hash y sal de contraseña incluidos), clases y reservas idénticos a la copia (comparados con `cmp`). El inicio de sesión funciona con las contraseñas migradas y, tras todas las pruebas, los códigos son los mismos que justo después de migrar.
+
+### Generación y visualización del QR (ZXing)
+
+- Nueva dependencia declarada en `gradle/libs.versions.toml` y `app/build.gradle.kts`: `com.google.zxing:core:3.5.3` (Apache 2.0). Es Java puro, funciona sin conexión y no necesita servicios de Google; solo se usa para generar la matriz de módulos.
+- `logica/CodigoQr` (sin Android, por lo que se puede probar con JUnit): `generarCodigo`, `esCodigoValido`, `crearMatriz` (corrección de errores M y margen de 4 módulos) y `crearPixeles` (negro sobre blanco, solo dos colores, también en modo oscuro para que sea legible).
+- `MiQrFragment` lee el código del usuario en un hilo con Room, lo valida y dibuja un `Bitmap` de 720 px en un `ImageView`. No genera ningún código al abrir la pestaña: solo lee el guardado. Si el usuario no es válido o falla algo, muestra un mensaje y no el QR.
+
+### Pruebas automáticas
+
+- Se borraron los informes de tests anteriores antes de compilar. `:app:assembleDebug`, `:app:assembleDebugAndroidTest` y `:app:testDebugUnitTest --rerun` con `BUILD SUCCESSFUL` (con el JDK de Android Studio).
+- Tests unitarios: 30 de 30 superados. Los 8 nuevos de `CodigoQrTest` comprueban formato y prefijo, ausencia de datos personales, unicidad de 1000 códigos, rechazo de textos inválidos, que un QR generado se decodifica con ZXing y devuelve exactamente su contenido (20 códigos distintos), margen blanco y dos colores, y que códigos distintos dan QR distintos.
+- Tests instrumentados en `emulator-5554` con `adb install -r` y `am instrument`, sin desinstalar: `OK (17 tests)`. Los 5 nuevos de `MigracionCodigoQrTest` usan una base temporal propia (`migracion_prueba.db`, que se borra) con el esquema real de la versión 1 y 3 usuarios, 3 clases y 2 reservas, y comprueban: código válido y distinto para cada usuario, conservación de usuarios, contraseñas, clases y reservas, esquema final (columna e índice único) validado por Room, rechazo de un código repetido, código estable al cerrar y reabrir con `buscarPorCodigoQr`, y reparación idempotente. Estos tests nunca abren `gymmanager.db`.
+- Las ejecuciones del cierre (compilación y tests unitarios) se indican en el apartado "Pruebas del cierre"; los 17 instrumentados no se repitieron porque el código no cambió.
+
+### Comprobaciones visuales y de persistencia en el emulador (Android 16)
+
+- Mi QR en modo claro y oscuro: QR negro sobre blanco con margen, sin Internet.
+- Se decodificaron capturas reales de pantalla con ZXing (programa temporal fuera del proyecto) y el texto leído coincide con el código guardado en la base: el QR de un cliente se lee igual en claro, oscuro, tras cerrar sesión y volver a entrar y tras cerrar y reabrir la aplicación; otro cliente tiene un QR diferente.
+- El perfil de cada cliente corresponde a su QR; el administrador no tiene la pestaña Mi QR.
+
+### Limitaciones y pendientes
+
+- Un QR estático puede copiarse con una captura o una foto y no demuestra que quien lo enseña sea su titular. No caduca; si se filtra hay que regenerarlo (regeneración y revocación no implementadas). El código está en claro en la base local, que en un móvil con root se puede leer. Un control de acceso más sólido usaría códigos que cambian cada pocos segundos o firmados con caducidad, lo que necesita un servidor o una clave compartida con el lector y queda fuera del alcance del TFG; se recoge como limitación en la memoria.
+- Pendiente de comprobar: el escaneo con una cámara física (la lectura se ha comprobado con ZXing sobre las capturas de pantalla).
+- En horizontal, con la barra inferior visible, el QR queda cortado por el borde de la barra y hay que desplazar el contenido para verlo entero; tras desplazarse se lee correctamente (misma limitación que las otras pestañas).
+- No existe todavía lector QR, regeneración ni revocación de códigos.
+
+### Pruebas del cierre
+
+- Ejecutado en el cierre, con los informes de tests borrados antes: `:app:assembleDebug` y `:app:testDebugUnitTest --rerun` con `BUILD SUCCESSFUL`; 30 de 30 tests unitarios superados (ExampleUnitTest 1, CalendarioSemanalTest 11, CodigoQrTest 8, ValidacionesClaseTest 7, SeguridadContrasenasTest 3).
+- Los 17 tests instrumentados no se repitieron en el cierre; su resultado (`OK (17 tests)`) corresponde a la ejecución durante el desarrollo, con el mismo código.
+- La copia de seguridad definitiva se verificó de nuevo antes del commit: las sumas MD5 de los tres archivos coinciden, `integrity_check` = `ok` y la copia consolidada conserva 3 usuarios, 3 clases y 2 reservas.
+
+### Punto de continuación — Ticket 27
+
+Pendiente de definir con el usuario.

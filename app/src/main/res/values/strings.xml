@@ -83,7 +83,10 @@
     <string name="pestana_clases">Clases</string>
     <string name="pestana_mis_clases">Mis clases</string>
     <string name="pestana_perfil">Perfil</string>
-    <string name="mi_qr_explicacion">Aquí se mostrará tu código QR personal.</string>
+    <string name="mi_qr_explicacion">Este es tu código QR personal. No lo compartas con otras personas.</string>
+    <string name="mi_qr_cargando">Cargando tu código QR...</string>
+    <string name="mi_qr_descripcion">Código QR personal</string>
+    <string name="error_cargar_qr">No se ha podido mostrar tu código QR. Inténtalo de nuevo.</string>
     <string name="cerrar_sesion">CERRAR SESIÓN</string>
     <string name="crear_clase">CREAR CLASE</string>
     <string name="editar_clase">Editar clase</string>

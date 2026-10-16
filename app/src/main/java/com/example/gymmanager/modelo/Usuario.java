@@ -5,7 +5,8 @@ import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
 @Entity(tableName = "usuarios", indices = {
-        @Index(value = {"email"}, unique = true)
+        @Index(value = {"email"}, unique = true),
+        @Index(value = {"codigoQr"}, unique = true)
 })
 public class Usuario {
 
@@ -17,6 +18,8 @@ public class Usuario {
     private String contrasenaHash;
     private String salContrasena;
     private boolean esAdministrador;
+    // Texto del QR personal (gymmanager:qr:UUID). Se genera una sola vez y no cambia.
+    private String codigoQr;
 
     public int getIdUsuario() {
         return idUsuario;
@@ -72,5 +75,13 @@ public class Usuario {
 
     public void setEsAdministrador(boolean esAdministrador) {
         this.esAdministrador = esAdministrador;
+    }
+
+    public String getCodigoQr() {
+        return codigoQr;
+    }
+
+    public void setCodigoQr(String codigoQr) {
+        this.codigoQr = codigoQr;
     }
 }
