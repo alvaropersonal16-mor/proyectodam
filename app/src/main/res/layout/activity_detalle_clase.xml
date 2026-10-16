@@ -14,65 +14,80 @@
         android:padding="24dp">
 
         <TextView
+            style="@style/Texto.Marca"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            style="@style/Texto.Marca"
             android:text="GYMMANAGER" />
 
-        <TextView
-            android:id="@+id/textoNombreClase"
+        <!-- Los textos los rellena DetalleClaseActivity con los datos de Room. -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Tarjeta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:gravity="center"
-            android:text="YOGA"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+            android:layout_marginTop="32dp">
 
-        <TextView
-            android:id="@+id/textoFechaClase"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:text="fecha: 12/10/2026"
-            android:textSize="18sp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/textoHoraClase"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:text="Hora:   18:00"
-            android:textSize="18sp" />
+                <TextView
+                    android:id="@+id/textoNombreClase"
+                    style="@style/Texto.TituloPantalla"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    tools:text="Yoga" />
 
-        <TextView
-            android:id="@+id/textoCapacidadClase"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:text="Capacidad: 15 personas"
-            android:textSize="18sp" />
+                <TextView
+                    android:id="@+id/textoFechaClase"
+                    style="@style/Texto.Normal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    tools:text="Fecha: 12/10/2026" />
 
-        <TextView
-            android:id="@+id/textoPlazasDisponibles"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:text="Plazas disponibles : 3"
-            android:textSize="18sp" />
+                <TextView
+                    android:id="@+id/textoHoraClase"
+                    style="@style/Texto.Normal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    tools:text="Hora: 18:00" />
+
+                <TextView
+                    android:id="@+id/textoCapacidadClase"
+                    style="@style/Texto.Normal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    tools:text="Capacidad: 15 personas" />
+
+                <TextView
+                    android:id="@+id/textoPlazasDisponibles"
+                    style="@style/Texto.Estado"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    tools:text="Plazas disponibles: 14" />
+
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
 
         <Button
             android:id="@+id/botonReservar"
+            style="@style/Boton.Principal"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
+            android:layout_marginTop="24dp"
             android:text="RESERVAR" />
 
         <Button
             android:id="@+id/botonVolver"
+            style="@style/Boton.Navegacion"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            style="@style/Boton.Navegacion"
             android:contentDescription="@string/volver_descripcion"
             android:text="@string/volver" />
 

@@ -1,33 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Tarjeta"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="16dp"
-    android:orientation="vertical">
+    android:layout_marginBottom="16dp">
 
-    <TextView
-        android:id="@+id/textoDatosClaseAdmin"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textSize="18sp" />
+        android:orientation="vertical">
 
-    <Button
-        android:id="@+id/botonVerInscritos"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="@string/ver_inscritos" />
+        <TextView
+            android:id="@+id/textoNombreClaseAdmin"
+            style="@style/Texto.TituloTarjeta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
 
-    <Button
-        android:id="@+id/botonEditarClase"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/editar" />
+        <TextView
+            android:id="@+id/textoDatosClaseAdmin"
+            style="@style/Texto.Secundario"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" />
 
-    <Button
-        android:id="@+id/botonEliminarClase"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/eliminar" />
+        <Button
+            android:id="@+id/botonVerInscritos"
+            style="@style/Boton.Secundario"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/ver_inscritos" />
 
-</LinearLayout>
+        <!-- EDITAR y ELIMINAR comparten fila y se reparten el ancho a partes iguales. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/botonEditarClase"
+                style="@style/Boton.Secundario"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:text="@string/editar" />
+
+            <Button
+                android:id="@+id/botonEliminarClase"
+                style="@style/Boton.Peligroso"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="@string/eliminar" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</com.google.android.material.card.MaterialCardView>

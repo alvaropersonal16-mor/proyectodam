@@ -979,3 +979,72 @@ Crear una identidad visual coherente con Material3 (colores, estilos de texto, b
 ### Punto de continuación — Ticket 23
 
 Aplicar los estilos preparados en las listas: tarjetas `MaterialCardView`, nombre destacado y detalles secundarios, botones secundarios y botones peligrosos en rojo para `ELIMINAR` y `CANCELAR RESERVA`, conservando los ids existentes.
+
+## Ticket 23 — Rediseño de listas, tarjetas y botones
+
+Fecha del registro: 16/10/2026.
+
+### Objetivo
+
+Aplicar los estilos del Ticket 22 a las listas y botones: filas como tarjetas `MaterialCardView`, nombre separado de los datos secundarios, jerarquía de botones y títulos con estilo común. Sin modificar entidades, DAO, Room, lógica de reservas, navegación ni ids existentes, y sin añadir dependencias.
+
+### Archivos modificados (19 iniciales)
+
+- Layouts de fila (ahora `MaterialCardView` con estilo `Tarjeta`): `item_clase_cliente.xml`, `item_clase_admin.xml`, `item_cliente.xml` e `item_reserva.xml`. Cada fila tiene un `TextView` nuevo para el nombre (`textoNombreClaseCliente`, `textoNombreClaseAdmin`, `textoNombreCliente`, `textoNombreClaseReservada`) y se conservan los ids anteriores para los datos.
+- `activity_detalle_clase.xml`: los datos de la clase van dentro de una tarjeta.
+- Estilos de botón y de título: `activity_main.xml`, `activity_inicio_cliente.xml`, `activity_inicio_admin.xml`, `activity_gestion_clases.xml`, `activity_gestion_clientes.xml`, `activity_formulario_clase.xml`, `activity_ficha_cliente.xml`, `activity_inscritos_clase.xml` y `activity_mis_reservas.xml`.
+- `values/strings.xml`: textos nuevos para datos de clase, email, fecha y hora y `CANCELAR RESERVA`.
+- Java: `InicioClienteActivity`, `GestionClasesActivity`, `GestionClientesActivity` y `MisReservasActivity`.
+
+### Estilos aplicados
+
+- Botón principal: INICIAR SESIÓN, GESTIONAR CLASES, CLIENTES, CREAR CLASE, GUARDAR y RESERVAR.
+- Botón secundario (tonal): VER CLASE, MIS RESERVAS, BUSCAR, VER INSCRITOS, EDITAR y VER FICHA.
+- Botón peligroso (rojo): ELIMINAR y CANCELAR RESERVA.
+- Textos: `Texto.TituloPantalla` en 9 layouts, `Texto.TituloTarjeta` para el nombre, `Texto.Secundario` para los datos y `Texto.Estado` (verde para plazas, `.Aviso` en rojo para "Clase completa").
+- En la lista del administrador, VER INSCRITOS ocupa una fila y EDITAR y ELIMINAR comparten la de debajo a partes iguales.
+
+### Cambios mínimos en Java
+
+Solo `findViewById` y `setText`/visibilidad de los textos; no se tocan consultas, DAO ni lógica.
+- Cada fila separa el nombre (`textoNombre...`) de los datos.
+- `InicioClienteActivity`: las plazas aparecen en verde, o "Clase completa" en rojo si no quedan. Se usa un recurso `plurals` (`plazas_disponibles_cliente`) con `getResources().getQuantityString`: "1 plaza disponible" / "N plazas disponibles". Se eliminó el `Math.max`, porque con 0 plazas se muestra "Clase completa".
+- `GestionClientesActivity`: email y teléfono como datos secundarios. `MisReservasActivity`: fecha y hora con un texto de recursos.
+
+### Ajuste final antes del cierre
+
+El plural de las plazas disponibles se añadió al cerrar el ticket (en la primera versión mostraba "1 plazas"). Con él, `strings.xml` e `InicioClienteActivity.java` tuvieron un cambio adicional.
+
+### Incidencia: `jlink.exe does not exist`
+
+- Problema: `:app:assembleDebug` falló con `jlink executable ... redhat.java-1.57.0 ... jlink.exe does not exist`.
+- Causa: el daemon de Gradle se lanzó con el JRE de la extensión de Java de VS Code, que no incluye `jlink`. No es un fallo del proyecto.
+- Solución: ejecutar Gradle con `--no-daemon "-Dorg.gradle.java.home=C:\Program Files\Android\Android Studio\jbr"` (y `JAVA_HOME` apuntando al mismo JDK). No se modificó ningún archivo del proyecto. Alternativa en Android Studio: Settings → Build Tools → Gradle → Gradle JDK → `jbr`.
+
+### Pruebas automáticas (ejecutadas al cierre, con el plural ya incluido)
+
+- `:app:assembleDebug`, `:app:assembleDebugAndroidTest` y `:app:testDebugUnitTest --rerun`: `BUILD SUCCESSFUL`.
+- Tests unitarios: 11 de 11 superados (ValidacionesClaseTest 7, SeguridadContrasenasTest 3, ExampleUnitTest 1).
+- Tests instrumentados en `emulator-5554` (`adb install -r` y `am instrument`, sin desinstalar): `OK (12 tests)`.
+
+### Comprobaciones visuales realizadas en el emulador (Android 16)
+
+- Con el APK del primer desarrollo, en modo claro y oscuro: lista de clases del cliente, Mis reservas, detalle de clase, lista de clases del administrador, formulario de crear clase (sin guardar), lista de clientes, inicio del administrador (solo claro) y ficha del cliente. Sin textos cortados; EDITAR y ELIMINAR caben en una fila y los botones peligrosos se leen en ambos modos.
+- Con el APK final: login en modo claro y oscuro correcto; "1 plaza disponible" en singular; "Clase completa" en rojo (claro) y rosado (oscuro) con la tarjeta bien distribuida; en horizontal las pantallas del cliente se desplazan y los botones son accesibles.
+- Prueba aislada: se creó un usuario temporal de Android (user 10, con su propia base de datos) donde se bajó la capacidad de Yoga a 1 y se reservó; después se eliminó el usuario. `gymmanager.db` del usuario real no se modificó (sus fechas de última escritura son anteriores a estas pruebas).
+- En las pruebas no se pulsó ELIMINAR ni CANCELAR RESERVA en los datos reales.
+
+### Observaciones
+
+- Al empezar el ticket, la reserva de Yoga del cliente demo ya no estaba en el emulador (Yoga mostraba 15 plazas y Mis reservas solo tenía SPINNING). No se ha determinado la causa.
+- El detalle de clase muestra "Capacidad: 1 personas" y "Plazas disponibles: 0" con textos anteriores a este ticket; no se han cambiado.
+
+### Pendiente de comprobar (no realizado)
+
+- Pulsar "Sí, cancelar" en la reserva real y Mis reservas vacío.
+- Pantalla de arranque con el icono e icono en Android 7.
+- Orientación horizontal de las pantallas del administrador (solo se revisaron las del cliente).
+
+### Punto de continuación — Ticket 24
+
+Barra superior con flecha de volver y opción de cerrar sesión.

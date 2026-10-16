@@ -126,10 +126,12 @@ public class MisReservasActivity extends AppCompatActivity {
             }
 
             View fila = getLayoutInflater().inflate(R.layout.item_reserva, listaReservas, false);
+            TextView textoNombre = fila.findViewById(R.id.textoNombreClaseReservada);
             TextView textoClase = fila.findViewById(R.id.textoClaseReservada);
             Button botonCancelar = fila.findViewById(R.id.botonCancelarReserva);
-            textoClase.setText(clase.getNombre() + "\nFecha: " + clase.getFecha()
-                    + "\nHora: " + clase.getHora());
+            textoNombre.setText(clase.getNombre());
+            textoClase.setText(getString(R.string.fecha_hora_reserva,
+                    clase.getFecha(), clase.getHora()));
             botonCancelar.setOnClickListener(v -> confirmarCancelacion(reserva, botonCancelar));
             listaReservas.addView(fila);
         }

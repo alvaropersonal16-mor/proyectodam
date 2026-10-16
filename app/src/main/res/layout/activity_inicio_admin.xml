@@ -25,11 +25,11 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="32dp"
             android:text="@string/bienvenida_administrador"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+            style="@style/Texto.TituloPantalla" />
 
         <Button
             android:id="@+id/botonGestionarClases"
+            style="@style/Boton.Principal"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="32dp"
@@ -38,6 +38,7 @@
 
         <Button
             android:id="@+id/botonClientes"
+            style="@style/Boton.Principal"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"

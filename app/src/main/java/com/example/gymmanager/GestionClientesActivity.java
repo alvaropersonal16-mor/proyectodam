@@ -124,15 +124,16 @@ public class GestionClientesActivity extends AppCompatActivity {
         listaClientes.removeAllViews();
         for (Usuario cliente : clientes) {
             View fila = getLayoutInflater().inflate(R.layout.item_cliente, listaClientes, false);
+            TextView textoNombre = fila.findViewById(R.id.textoNombreCliente);
             TextView textoCliente = fila.findViewById(R.id.textoDatosCliente);
             Button botonVerFicha = fila.findViewById(R.id.botonVerFicha);
 
-            String datos = getString(R.string.datos_cliente_inscrito,
-                    cliente.getNombre(), cliente.getEmail());
+            String datos = getString(R.string.email_cliente, cliente.getEmail());
             String telefono = cliente.getTelefono();
             if (telefono != null && !telefono.trim().isEmpty()) {
                 datos += "\n" + getString(R.string.telefono_inscrito, telefono);
             }
+            textoNombre.setText(cliente.getNombre());
             textoCliente.setText(datos);
             botonVerFicha.setOnClickListener(v -> {
                 Intent intent = new Intent(GestionClientesActivity.this, FichaClienteActivity.class);

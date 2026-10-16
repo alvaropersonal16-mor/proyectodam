@@ -33,8 +33,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:text="@string/titulo_clientes"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+            style="@style/Texto.TituloPantalla" />
 
         <EditText
             android:id="@+id/campoBuscarCliente"
@@ -48,6 +47,7 @@
 
         <Button
             android:id="@+id/botonBuscarCliente"
+            style="@style/Boton.Secundario"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/buscar" />

@@ -125,12 +125,14 @@ public class GestionClasesActivity extends AppCompatActivity {
             int disponibles = clase.getCapacidad() - inscritos;
 
             View fila = getLayoutInflater().inflate(R.layout.item_clase_admin, listaClases, false);
+            TextView textoNombre = fila.findViewById(R.id.textoNombreClaseAdmin);
             TextView textoClase = fila.findViewById(R.id.textoDatosClaseAdmin);
             Button botonVerInscritos = fila.findViewById(R.id.botonVerInscritos);
             Button botonEditarClase = fila.findViewById(R.id.botonEditarClase);
             Button botonEliminarClase = fila.findViewById(R.id.botonEliminarClase);
-            textoClase.setText(getString(R.string.datos_clase_admin, clase.getNombre(),
-                    clase.getFecha(), clase.getHora(), clase.getCapacidad(), inscritos, disponibles));
+            textoNombre.setText(clase.getNombre());
+            textoClase.setText(getString(R.string.datos_clase_admin, clase.getFecha(),
+                    clase.getHora(), clase.getCapacidad(), inscritos, disponibles));
             botonVerInscritos.setOnClickListener(v -> {
                 if (eliminacionEnCurso) {
                     return;

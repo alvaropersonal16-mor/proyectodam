@@ -133,14 +133,19 @@ public class InicioClienteActivity extends AppCompatActivity {
             int disponibles = disponiblesPorClase.get(indice);
 
             View fila = getLayoutInflater().inflate(R.layout.item_clase_cliente, listaClases, false);
+            TextView textoNombre = fila.findViewById(R.id.textoNombreClaseCliente);
             TextView textoClase = fila.findViewById(R.id.textoDatosClaseCliente);
+            TextView textoPlazas = fila.findViewById(R.id.textoPlazasClaseCliente);
             TextView textoCompleta = fila.findViewById(R.id.textoClaseCompleta);
             Button botonVerClase = fila.findViewById(R.id.botonVerClase);
 
-            // Si hay más reservas que capacidad no se muestran plazas negativas.
-            textoClase.setText(getString(R.string.datos_clase_cliente, clase.getNombre(),
-                    clase.getFecha(), clase.getHora(), clase.getCapacidad(),
-                    Math.max(disponibles, 0)));
+            textoNombre.setText(clase.getNombre());
+            textoClase.setText(getString(R.string.datos_clase_cliente, clase.getFecha(),
+                    clase.getHora(), clase.getCapacidad()));
+            // Con plazas se muestra cuántas quedan; sin plazas, el aviso de clase completa.
+            textoPlazas.setText(getResources().getQuantityString(
+                    R.plurals.plazas_disponibles_cliente, disponibles, disponibles));
+            textoPlazas.setVisibility(disponibles > 0 ? View.VISIBLE : View.GONE);
             textoCompleta.setVisibility(disponibles <= 0 ? View.VISIBLE : View.GONE);
             botonVerClase.setOnClickListener(v -> {
                 Intent intent = new Intent(InicioClienteActivity.this, DetalleClaseActivity.class);

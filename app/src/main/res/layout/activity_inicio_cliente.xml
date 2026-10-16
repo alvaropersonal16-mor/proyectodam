@@ -25,16 +25,14 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="32dp"
             android:text="@string/saludo_generico"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+            style="@style/Texto.TituloPantalla" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="28dp"
             android:text="Próximas clases"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            style="@style/Texto.TituloTarjeta" />
 
         <TextView
             android:id="@+id/textoEstadoClases"
@@ -52,6 +50,7 @@
 
         <Button
             android:id="@+id/botonMisReservas"
+            style="@style/Boton.Secundario"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
