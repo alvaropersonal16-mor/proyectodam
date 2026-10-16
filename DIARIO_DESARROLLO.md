@@ -1311,3 +1311,17 @@ Tiempo aproximado de implementación: no registrado en el traspaso; no se estima
 - Los tests unitarios comprueban las fechas sin Android; los instrumentados comprueban las operaciones con Room y datos de prueba. El ajuste del test QR afecta al modo de lectura de la prueba, no a los QR almacenados.
 
 El cierre se limita al Ticket 27; no se ha iniciado el Ticket 28.
+
+### Ampliación del cierre — Guía de estudio y defensa del código
+
+Fecha del registro: 16/10/2026. Tiempo de documentación: no medido; no se añade una estimación sin datos.
+
+- El estado recibido en la nueva solicitud estaba desactualizado: el Ticket 27 y su diario ya se habían revisado y publicado en `262a1f6001542de4befc407a3e40a002b9ae882d`, posterior a `d96804a0df436495aaa607dd41f2e2e988b6a851`. Se comprobó que `main` estaba limpia y coincidía con `origin/main`. Se revisaron los archivos incorporados por ese commit; no había once modificaciones pendientes ni se ha reescrito el commit publicado.
+- Se han releído las instrucciones y el registro del cierre, y analizado las 26 clases Java de producción, los layouts, recursos, manifiesto, configuración de Gradle y pruebas del proyecto para crear `GUIA_CODIGO_GYMMANAGER.md` en la raíz.
+- La guía explica paquetes, pantallas y XML, entidades y relaciones, DAO y Room, gestores y validaciones, reserva y cancelación, calendario, QR, migración 1 a 2, contraseñas, pruebas, compilación y limitaciones. Para las clases principales recoge responsabilidad, métodos, entradas, salidas, dependencias y ejemplos. Incluye fragmentos reales comentados, 15 preguntas con respuesta y un guion de cinco minutos.
+- Se han comprobado los 26 enlaces a archivos y contrastado los 11 fragmentos Java con las fuentes reales, ignorando solo la sangría. También se ha verificado que todas las clases Java de producción estén mencionadas. La guía no reproduce contraseñas de demostración, UUID completos, emails personales, hashes, sales ni secretos; no se han consultado datos de la base real para redactarla.
+- Se han vuelto a ejecutar `:app:assembleDebug` y `:app:testDebugUnitTest --rerun` con el Wrapper, `JAVA_HOME` y `-Dorg.gradle.java.home` apuntando al JDK de Android Studio, y `GRADLE_USER_HOME` a la caché del usuario. Resultado: `BUILD SUCCESSFUL` en 13 segundos; APK actualizado y tarea de tests ejecutada de nuevo.
+- Los informes XML de esta nueva ejecución confirman 46 tests unitarios superados: ExampleUnitTest 1, CalendarioSemanalTest 11, CodigoQrTest 9, ValidacionesClaseTest 22 y SeguridadContrasenasTest 3; sin fallos, errores ni omisiones. Los 31 instrumentados corresponden al desarrollo y no se han repetido.
+- No se han detectado errores bloqueantes. Solo se añaden o actualizan la guía y este diario; no se cambia código funcional, tests, Room ni esquema. No se ha instalado, desinstalado, reiniciado ni borrado la aplicación o la base del emulador; tampoco se han modificado los QR ni iniciado el Ticket 28.
+- Permanecen los pendientes documentados: cámara física para QR, hallazgo del detector general de ZXing, estado Finalizada en administrador y mejora de pruebas horizontales. La guía también diferencia las validaciones del formulario de las comprobaciones del gestor y señala las limitaciones de sesión, historial, copias del sistema y escala del prototipo.
+- Se han comprobado `git diff --check` y `git diff --cached --check`, sin errores. El índice contiene exclusivamente este diario y la guía; el código del Ticket 27 ya está en el commit anterior. No se incluyen bases, copias ni archivos de configuración local.
