@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El borde identifica hoy; el relleno indica además si está seleccionado. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/color_primario_contenedor" />
+            <stroke android:width="2dp" android:color="@color/color_primario" />
+            <corners android:radius="@dimen/espacio_medio" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <stroke android:width="2dp" android:color="@color/color_primario" />
+            <corners android:radius="@dimen/espacio_medio" />
+        </shape>
+    </item>
+</selector>

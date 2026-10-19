@@ -1392,3 +1392,65 @@ Tiempo aproximado: no medido por separado; no se añade una estimación sin un r
 - Las pantallas presentan el estado reutilizando `ValidacionesClase`; «Finalizada» se calcula desde el inicio porque el modelo no contiene hora de fin. Estas etiquetas no cambian las reglas del administrador ni las reservas históricas.
 - Los espacios del teclado evitan solapamientos y `flagNoExtractUi` evita su editor a pantalla completa. El contenido sigue desplazándose para alcanzar las acciones cuando queda poco espacio.
 - Las pruebas se separan por propósito y fecha: unitarias en el ordenador, instrumentadas con bases aisladas y comprobaciones de pantalla en un usuario Android temporal. Los resultados del desarrollo no se presentan como nuevas ejecuciones del cierre.
+
+## Ticket 29 — Interfaz del cliente y estado del calendario
+
+Fecha del registro y de las pruebas de desarrollo: 19/10/2026.
+Fecha de revisión y cierre: 19/10/2026.
+Tiempo aproximado: no registrado; no se estima sin datos.
+
+### Implementación aprobada
+
+- `InicioClienteActivity` reutiliza los cuatro Fragments del cliente. `mostrarSeccion` busca cada sección por una etiqueta formada con el ID de la pestaña, la crea y añade solo la primera vez y después utiliza `hide` y `show`. Volver a Clases conserva el día y la semana seleccionados en lugar de crear otro calendario situado en hoy. Reseleccionar la pestaña activa no crea otro Fragment.
+- `setMaxLifecycle` deja las pestañas ocultas en `STARTED` y permite que la visible llegue a `RESUMED`. De este modo, solo la visible ejecuta la actualización de datos de `onResume()`. `commitNow()` aplica el cambio antes de atender otra selección.
+- La Activity guarda `pestanaActual` en `onSaveInstanceState`. Al girar, Android restaura los Fragments por sus etiquetas y la Activity recupera la pestaña elegida. `ClasesFragment` reutiliza su guardado existente de `diaSeleccionado` en milisegundos; la semana se calcula a partir de ese día. También se conserva la selección si Clases estaba oculta al girar.
+- Clases mantiene sus filas durante la consulta de actualización para evitar vaciar el contenido y perder innecesariamente el desplazamiento al volver. Se siguen actualizando las clases y plazas al regresar, incluidas las vueltas desde el detalle.
+- El calendario mantiene siete días, de lunes a domingo. Hoy se identifica con borde, etiqueta «Hoy» y descripción accesible; el día seleccionado utiliza relleno y texto destacado. Si coinciden, se conservan borde y relleno. La comparación reutiliza `CalendarioSemanal.mismoDia`; no se duplica la lógica de fechas ni se cambian las reglas de reserva.
+- Las cuatro pestañas conservan un único `ScrollView` por sección, ahora con ID propio. Los espacios se definen en dimensiones comunes del cliente y se reducen en `values-land/dimens.xml`. Las flechas del calendario mantienen un ancho de 48 dp y la fila evita alinear por línea base textos de distinta altura.
+- El QR utiliza ancho adaptable, `fitCenter` y altura de 260 dp en vertical o 160 dp en horizontal. Se puede desplazar hasta mostrar la imagen completa y su margen blanco. No se modifica `MiQrFragment`, `CodigoQr`, el contenido del QR ni la creación o persistencia del UUID.
+- Los insets del contenedor incluyen las barras del sistema y el recorte de pantalla. La barra inferior sigue gestionando el espacio inferior del sistema. Se reutilizan tarjetas, estilos y colores del proyecto para claro y oscuro.
+
+### Archivos incluidos
+
+- Java, en `app/src/main/java/com/example/gymmanager/`: `InicioClienteActivity.java` y `ClasesFragment.java`.
+- Layouts, en `app/src/main/res/layout/`: `fragment_clases.xml`, `fragment_mi_qr.xml`, `fragment_mis_clases.xml`, `fragment_perfil.xml` e `item_dia_calendario.xml`.
+- Recursos: `app/src/main/res/values/dimens.xml`, `values/strings.xml`, el nuevo `drawable/fondo_dia_actual.xml` y el nuevo `values-land/dimens.xml`.
+- Son 9 archivos modificados y 2 nuevos de implementación. El cierre añade la actualización de este diario y de `GUIA_CODIGO_GYMMANAGER.md`: 13 archivos en total. La guía explica la reutilización y restauración de Fragments y elimina las referencias desactualizadas a la pérdida de selección y a las limitaciones horizontales anteriores del cliente.
+- Se mantienen Room versión 2, entidades, DAO, migraciones, dependencias y reglas de reservas. No se inicia el Ticket 30.
+
+### Pruebas realizadas durante el desarrollo
+
+- Se compilaron `:app:assembleDebug` y `:app:assembleDebugAndroidTest` y se ejecutó `:app:testDebugUnitTest --rerun`, con `BUILD SUCCESSFUL` y 46 tests unitarios superados, sin fallos, errores ni omisiones. Se repitieron tras el ajuste final de alineación de los días del calendario.
+- Con el APK final se instalaron aplicación y pruebas mediante `adb install -r --user 16` y se ejecutó `am instrument --user 16 -w -r com.example.gymmanager.test/androidx.test.runner.AndroidJUnitRunner`: `OK (31 tests)`. El registro indica 1,445 segundos. Corresponden a `GestorReservasTest` (19), `GestorClasesTest` (6), `MigracionCodigoQrTest` (5) y `ExampleInstrumentedTest` (1). No se utilizó `connectedDebugAndroidTest` ni se desinstaló la aplicación real.
+- Las pruebas funcionales que escriben datos se realizaron en el usuario Android temporal `GymManagerTicket29` (16), con almacenamiento separado. Los tests de gestores utilizan Room en memoria y los de migración su base de prueba; no abren la base real del usuario original.
+- En el emulador Pixel 9 Pro, Android 16 / API 36, se revisaron Mi QR, Clases, Mis clases y Perfil en claro y oscuro, vertical y horizontal. Se comprobaron textos y tarjetas legibles, los siete días, las marcas de hoy y selección y el desplazamiento hasta VER CLASE, CANCELAR RESERVA y CERRAR SESIÓN. Se verificó la conservación del desplazamiento de Clases al visitar Mi QR y volver. No se afirma cobertura de todos los dispositivos o tamaños de letra.
+- Se seleccionó el 20/10/2026, distinto de hoy, y se recorrieron las cuatro pestañas. La selección se mantuvo al volver y al pulsar de nuevo Clases. Se avanzaron dos semanas hasta el 03/11/2026 y se comprobó el cambio de mes. Giros con Clases visible u oculta, incluida la vuelta desde Perfil o Mi QR, conservaron día y semana.
+- En la base temporal se creó `T29Futura` para el 20/10/2026 con capacidad 2. Se reservó desde el cliente, se verificó la reserva existente y se volvió al calendario con la fecha conservada. En Mis clases, Volver en el diálogo mantuvo la reserva; confirmar su cancelación la eliminó y mostró el estado sin reservas. Se pudo reservar de nuevo.
+- Para preparar el historial en esa misma base aislada se cambió Yoga a una fecha futura, se reservó y después se volvió a fechar el 12/10/2026. La reserva siguió en Mis clases como «Finalizada», junto a la reserva futura de `T29Futura`. No se cambiaron reglas ni datos del usuario real.
+- Se decodificaron con ZXing las capturas del QR completo en las cuatro combinaciones de tema y orientación. El detector general funcionó y las huellas del contenido decodificado coincidieron tras navegar, girar y cerrar e iniciar sesión. No se publican códigos personales ni capturas del QR en el repositorio.
+
+### Incidencias y conservación de datos
+
+- La primera presentación de «Hoy» quedaba cortada por la alineación de línea base de la fila. Se corrigió con `baselineAligned="false"` y se repitieron compilación, tests y comprobaciones sobre la versión final.
+- En horizontal, la herramienta de prueba tomó inicialmente los límites visibles de un QR parcialmente desplazado como si fueran su altura completa y la decodificación falló. Se corrigió la comprobación para exigir la altura completa del `ImageView` y desplazar antes de capturar; la lectura posterior pasó. Ese intento fallido no se contó como prueba superada.
+- Las herramientas locales de JDK y ADB necesitaron ejecución autorizada fuera del entorno restringido. Se desactivó el tutorial de escritura con lápiz de Gboard únicamente en el usuario temporal para las entradas de prueba. No se cambió la configuración del proyecto por estas incidencias.
+- Al retirar el usuario temporal, el primer intento durante el cambio al usuario original no tuvo éxito. Se comprobó que el original estaba activo y el temporal detenido; la retirada posterior se completó y solo quedó el usuario original. Estas operaciones pertenecen al desarrollo y no se repiten durante el cierre.
+- Se compararon las huellas SHA-256 de `gymmanager.db`, `gymmanager.db-wal` y `gymmanager.db-shm` del usuario original antes y después de las pruebas y tras retirar el usuario temporal. Las tres coincidieron exactamente: los datos reales y los UUID persistentes quedaron intactos. No se regeneraron los QR reales ni fue necesario publicarlos para verificar esa conservación.
+- Capturas, herramientas auxiliares y salida de instrumentados quedaron en `build/ticket29`, excluido por Git. No forman parte de la publicación bases, secretos, copias de seguridad ni artefactos temporales.
+
+### Revisión y pruebas del cierre
+
+- La implementación fue aprobada antes de iniciar el cierre. Se han leído `AGENTS.md`, este diario y la guía y revisado los 11 archivos del diff, sus recursos nuevos y el estado de Git. Solo se ha actualizado documentación durante el cierre; no se cambia el código funcional ni los tests aprobados.
+- Tras `git fetch origin`, `HEAD` y `origin/main` coincidían en `7175370c1cca63bec4400e74d0be0637694d7101`, en la rama `main`.
+- Se ejecutaron con el Wrapper y el JDK de Android Studio `:app:assembleDebug :app:testDebugUnitTest`, con `BUILD SUCCESSFUL` en 6 segundos y las tareas actualizadas, y después `:app:assembleDebug :app:testDebugUnitTest --rerun`, con `BUILD SUCCESSFUL` en 12 segundos y la tarea de tests ejecutada de nuevo.
+- Los informes XML de esta última ejecución confirman 46 tests superados, sin fallos, errores ni omisiones: `ExampleUnitTest` (1), `CalendarioSemanalTest` (11), `CodigoQrTest` (9), `ValidacionesClaseTest` (22) y `SeguridadContrasenasTest` (3).
+- Los 31 instrumentados, las pruebas funcionales y las comprobaciones visuales corresponden al desarrollo del Ticket 29 del 19/10/2026. No se repiten en el cierre porque solo cambia documentación. Tampoco se instala, inicia o elimina ninguna aplicación o dato del emulador; la integridad de base y QR se apoya en las comparaciones del desarrollo, no en una nueva comprobación de datos de este cierre.
+- `git diff --check` correcto y 26 enlaces locales de la guía comprobados, todos existentes. La selección revisada contiene exactamente los 13 archivos de fuentes, recursos y documentación previstos, sin bases, secretos, backups ni archivos ajenos.
+- La publicación autorizada utiliza el mensaje `feat: mejora interfaz del cliente y calendario` y push normal a `origin/main`, sin force, con selección exclusiva de los 11 archivos aprobados y estos dos documentos.
+
+### Pendientes y defensa
+
+- El escaneo del QR con una cámara física sigue pendiente. La decodificación de capturas con ZXing no sustituye esa prueba ni garantiza todos los lectores y condiciones reales.
+- El contenido puede necesitar desplazamiento en horizontal; las acciones y el QR completo son alcanzables. Las pruebas no cubren todos los dispositivos, escalas de letra o servicios de accesibilidad.
+- Para la defensa: distinguir la reutilización de una instancia al cambiar de pestaña del guardado de estado que Android usa al recrear la Activity. La semana deriva del día seleccionado y no necesita otro dato persistido. `setMaxLifecycle` controla cuándo se refrescan las secciones; no cambia las reglas de Room o de las reservas.
+- Borde y etiqueta representan hoy; relleno representa selección. Ajustar la vista del QR no genera otro UUID ni cambia su contenido. Las comprobaciones visuales, los tests y las comparaciones de archivos tienen propósitos distintos y se documentan por separado.

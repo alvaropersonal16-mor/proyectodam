@@ -99,6 +99,7 @@ public class ClasesFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        dibujarCalendario();
         // También refresca los datos al volver desde el detalle de una clase.
         cargarClases();
     }
@@ -106,9 +107,12 @@ public class ClasesFragment extends Fragment {
     private void cargarClases() {
         FragmentActivity actividad = requireActivity();
         int idUsuario = ((InicioClienteActivity) actividad).getIdUsuario();
-        listaClases.removeAllViews();
-        textoEstadoClases.setVisibility(View.VISIBLE);
-        textoEstadoClases.setText(R.string.cargando_clases);
+        // Al volver a la pestaña se conservan las filas mientras se refrescan los datos,
+        // para no vaciar el contenido ni perder su desplazamiento durante la consulta.
+        if (!clasesCargadas) {
+            textoEstadoClases.setVisibility(View.VISIBLE);
+            textoEstadoClases.setText(R.string.cargando_clases);
+        }
 
         ejecutorDatos.execute(() -> {
             try {
@@ -154,6 +158,7 @@ public class ClasesFragment extends Fragment {
                     if (!isAdded()) {
                         return;
                     }
+                    textoEstadoClases.setVisibility(View.VISIBLE);
                     textoEstadoClases.setText(R.string.error_cargar_clases);
                 });
             }
@@ -175,14 +180,25 @@ public class ClasesFragment extends Fragment {
         filaDias.removeAllViews();
         String[] abreviaturas = getResources().getStringArray(R.array.dias_semana_abreviados);
         List<Calendar> dias = CalendarioSemanal.diasDeLaSemana(diaSeleccionado);
+        Calendar hoy = Calendar.getInstance();
         for (int indice = 0; indice < dias.size(); indice++) {
             Calendar dia = dias.get(indice);
             TextView textoDia = (TextView) getLayoutInflater()
                     .inflate(R.layout.item_dia_calendario, filaDias, false);
-            textoDia.setText(abreviaturas[indice] + "\n" + dia.get(Calendar.DAY_OF_MONTH));
-            textoDia.setContentDescription(CalendarioSemanal.descripcionDia(dia));
-            if (CalendarioSemanal.mismoDia(dia, diaSeleccionado)) {
+            boolean esHoy = CalendarioSemanal.mismoDia(dia, hoy);
+            boolean seleccionado = CalendarioSemanal.mismoDia(dia, diaSeleccionado);
+            String texto = abreviaturas[indice] + "\n" + dia.get(Calendar.DAY_OF_MONTH);
+            textoDia.setText(esHoy ? texto + "\n" + getString(R.string.hoy) : texto);
+            String descripcion = CalendarioSemanal.descripcionDia(dia);
+            textoDia.setContentDescription(esHoy
+                    ? getString(R.string.dia_actual_descripcion, descripcion) : descripcion);
+            textoDia.setSelected(seleccionado);
+            if (seleccionado) {
                 marcarComoSeleccionado(textoDia);
+            }
+            // Hoy conserva su borde incluso cuando también es el día seleccionado.
+            if (esHoy) {
+                textoDia.setBackgroundResource(R.drawable.fondo_dia_actual);
             }
             textoDia.setOnClickListener(v -> seleccionarDia(dia));
             filaDias.addView(textoDia);

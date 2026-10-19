@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/desplazamientoQr"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true">
@@ -8,7 +9,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:padding="@dimen/margen_contenido_cliente">
 
         <TextView
             android:layout_width="match_parent"
@@ -19,7 +20,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
+            android:layout_marginTop="@dimen/espacio_seccion_cliente"
             android:text="@string/pestana_mi_qr"
             style="@style/Texto.TituloPantalla" />
 
@@ -27,7 +28,7 @@
             style="@style/Tarjeta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp">
+            android:layout_marginTop="@dimen/espacio_seccion_cliente">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -38,8 +39,9 @@
                 <!-- Java dibuja aquí el QR (negro sobre blanco, con su margen). -->
                 <ImageView
                     android:id="@+id/imagenQr"
-                    android:layout_width="260dp"
-                    android:layout_height="260dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/tamano_qr_cliente"
+                    android:scaleType="fitCenter"
                     android:importantForAccessibility="yes" />
 
                 <TextView

@@ -9,6 +9,9 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentTransaction;
+import androidx.lifecycle.Lifecycle;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
@@ -17,6 +20,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 public class InicioClienteActivity extends AppCompatActivity {
 
     private int idUsuario;
+    private int idPestanaActual = R.id.pestanaClases;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -32,7 +36,8 @@ public class InicioClienteActivity extends AppCompatActivity {
         }
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (view, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
             // Abajo no se añade margen: la barra de pestañas ya respeta la barra del sistema.
             view.setPadding(systemBars.left, systemBars.top, systemBars.right, 0);
             return insets;
@@ -43,26 +48,49 @@ public class InicioClienteActivity extends AppCompatActivity {
             mostrarSeccion(item.getItemId());
             return true;
         });
-        // Al girar la pantalla Android restaura solo la sección y la pestaña elegidas.
-        if (savedInstanceState == null) {
-            barra.setSelectedItemId(R.id.pestanaClases);
+        if (savedInstanceState != null) {
+            idPestanaActual = savedInstanceState.getInt("pestanaActual", R.id.pestanaClases);
         }
+        barra.setSelectedItemId(idPestanaActual);
     }
 
     private void mostrarSeccion(int idPestana) {
-        Fragment seccion;
-        if (idPestana == R.id.pestanaMiQr) {
-            seccion = new MiQrFragment();
-        } else if (idPestana == R.id.pestanaMisClases) {
-            seccion = new MisClasesFragment();
-        } else if (idPestana == R.id.pestanaPerfil) {
-            seccion = new PerfilFragment();
-        } else {
-            seccion = new ClasesFragment();
+        FragmentManager gestor = getSupportFragmentManager();
+        // Una etiqueta permite recuperar cada sección, también después de un giro.
+        String etiqueta = String.valueOf(idPestana);
+        Fragment seccion = gestor.findFragmentByTag(etiqueta);
+        Fragment actual = gestor.findFragmentByTag(String.valueOf(idPestanaActual));
+        if (seccion != null && seccion == actual) {
+            return;
         }
-        getSupportFragmentManager().beginTransaction()
-                .replace(R.id.contenedorSeccion, seccion)
-                .commit();
+
+        FragmentTransaction cambio = gestor.beginTransaction();
+        if (actual != null) {
+            cambio.hide(actual).setMaxLifecycle(actual, Lifecycle.State.STARTED);
+        }
+        if (seccion == null) {
+            if (idPestana == R.id.pestanaMiQr) {
+                seccion = new MiQrFragment();
+            } else if (idPestana == R.id.pestanaMisClases) {
+                seccion = new MisClasesFragment();
+            } else if (idPestana == R.id.pestanaPerfil) {
+                seccion = new PerfilFragment();
+            } else {
+                seccion = new ClasesFragment();
+            }
+            cambio.add(R.id.contenedorSeccion, seccion, etiqueta);
+        } else {
+            cambio.show(seccion);
+        }
+        // Solo la visible llega a onResume y refresca sus datos. Las demás conservan su vista.
+        cambio.setMaxLifecycle(seccion, Lifecycle.State.RESUMED).commitNow();
+        idPestanaActual = idPestana;
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle estado) {
+        estado.putInt("pestanaActual", idPestanaActual);
+        super.onSaveInstanceState(estado);
     }
 
     public int getIdUsuario() {

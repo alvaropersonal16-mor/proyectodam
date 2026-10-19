@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="margen_contenido_cliente">16dp</dimen>
+    <dimen name="espacio_seccion_cliente">8dp</dimen>
+    <dimen name="tamano_qr_cliente">160dp</dimen>
+</resources>

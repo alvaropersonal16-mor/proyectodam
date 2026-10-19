@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Un día del calendario semanal: abreviatura y número en dos líneas.
-     Java cambia el fondo y el color cuando es el día seleccionado. -->
+<!-- Día del calendario: abreviatura, número y la etiqueta Hoy cuando corresponde.
+     Java distingue el día actual del seleccionado mediante el fondo y el color. -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="0dp"
     android:layout_height="wrap_content"
@@ -9,6 +9,6 @@
     android:clickable="true"
     android:focusable="true"
     android:gravity="center"
-    android:minHeight="56dp"
+    android:minHeight="64dp"
     android:textColor="@color/texto_secundario"
     android:textSize="14sp" />

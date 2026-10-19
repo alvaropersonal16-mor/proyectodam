@@ -6,4 +6,8 @@
     <dimen name="espacio_grande">24dp</dimen>
     <dimen name="radio_tarjeta">16dp</dimen>
     <dimen name="tamano_icono">24dp</dimen>
+    <!-- Espacios del cliente; en horizontal se usa una cabecera más compacta. -->
+    <dimen name="margen_contenido_cliente">24dp</dimen>
+    <dimen name="espacio_seccion_cliente">24dp</dimen>
+    <dimen name="tamano_qr_cliente">260dp</dimen>
 </resources>

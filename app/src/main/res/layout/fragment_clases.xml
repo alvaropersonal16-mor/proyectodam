@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/desplazamientoClases"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true">
@@ -8,7 +9,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:padding="@dimen/margen_contenido_cliente">
 
         <TextView
             android:layout_width="match_parent"
@@ -20,7 +21,7 @@
             android:id="@+id/textoSaludo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
+            android:layout_marginTop="@dimen/espacio_seccion_cliente"
             android:text="@string/saludo_generico"
             style="@style/Texto.TituloPantalla" />
 
@@ -28,15 +29,18 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="@dimen/espacio_seccion_cliente"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <Button
                 android:id="@+id/botonSemanaAnterior"
                 style="@style/Boton.Navegacion"
-                android:layout_width="wrap_content"
+                android:layout_width="48dp"
                 android:layout_height="wrap_content"
+                android:minWidth="48dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
                 android:contentDescription="@string/semana_anterior"
                 android:text="@string/flecha_anterior"
                 android:textSize="24sp" />
@@ -52,8 +56,11 @@
             <Button
                 android:id="@+id/botonSemanaSiguiente"
                 style="@style/Boton.Navegacion"
-                android:layout_width="wrap_content"
+                android:layout_width="48dp"
                 android:layout_height="wrap_content"
+                android:minWidth="48dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
                 android:contentDescription="@string/semana_siguiente"
                 android:text="@string/flecha_siguiente"
                 android:textSize="24sp" />
@@ -66,13 +73,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            android:baselineAligned="false"
             android:orientation="horizontal" />
 
         <TextView
             android:id="@+id/textoEstadoClases"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="@dimen/espacio_seccion_cliente"
             android:textSize="18sp" />
 
         <LinearLayout

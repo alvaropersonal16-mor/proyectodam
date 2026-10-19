@@ -82,6 +82,8 @@
         <item>DOM</item>
     </string-array>
     <string name="semana_anterior">Semana anterior</string>
+    <string name="hoy">Hoy</string>
+    <string name="dia_actual_descripcion">%1$s, hoy</string>
     <string name="semana_siguiente">Semana siguiente</string>
     <string name="flecha_anterior">‹</string>
     <string name="flecha_siguiente">›</string>
