@@ -13,6 +13,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.gymmanager.datos.GymManagerDatabase;
+import com.example.gymmanager.logica.ValidacionesClase;
 import com.example.gymmanager.modelo.Clase;
 import com.example.gymmanager.modelo.Usuario;
 
@@ -27,6 +28,7 @@ public class InscritosClaseActivity extends AppCompatActivity {
     private int idClase;
     private TextView textoClaseInscritos;
     private TextView textoInscritos;
+    private TextView textoEstadoClase;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,6 +49,7 @@ public class InscritosClaseActivity extends AppCompatActivity {
 
         textoClaseInscritos = findViewById(R.id.textoClaseInscritos);
         textoInscritos = findViewById(R.id.textoInscritos);
+        textoEstadoClase = findViewById(R.id.textoEstadoClaseInscritos);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets barrasSistema = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(barrasSistema.left, barrasSistema.top,
@@ -65,6 +68,7 @@ public class InscritosClaseActivity extends AppCompatActivity {
 
     private void cargarInscritos() {
         textoClaseInscritos.setText("");
+        textoEstadoClase.setText("");
         textoInscritos.setText(R.string.cargando_inscritos);
         ejecutorDatos.execute(() -> {
             try {
@@ -122,6 +126,14 @@ public class InscritosClaseActivity extends AppCompatActivity {
                         return;
                     }
                     textoClaseInscritos.setText(getString(R.string.clase_de_inscritos, clase.getNombre()));
+                    long ahora = System.currentTimeMillis();
+                    if (ValidacionesClase.estaFinalizada(clase.getFecha(), clase.getHora(), ahora)) {
+                        textoEstadoClase.setText(R.string.clase_finalizada);
+                    } else if (ValidacionesClase.admiteCambios(clase.getFecha(), clase.getHora(), ahora)) {
+                        textoEstadoClase.setText(R.string.clase_programada);
+                    } else {
+                        textoEstadoClase.setText(R.string.fecha_hora_clase_no_validas);
+                    }
                     textoInscritos.setText(resultado);
                 });
             } catch (RuntimeException error) {

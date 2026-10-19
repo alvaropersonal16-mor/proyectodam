@@ -13,6 +13,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.gymmanager.datos.GymManagerDatabase;
+import com.example.gymmanager.logica.ValidacionesClase;
 import com.example.gymmanager.modelo.Clase;
 import com.example.gymmanager.modelo.Reserva;
 import com.example.gymmanager.modelo.Usuario;
@@ -92,16 +93,26 @@ public class FichaClienteActivity extends AppCompatActivity {
 
                 List<Reserva> reservas = baseDatos.reservaDao().obtenerPorUsuario(idCliente);
                 StringBuilder clases = new StringBuilder();
+                long ahora = System.currentTimeMillis();
                 for (Reserva reserva : reservas) {
                     Clase clase = baseDatos.claseDao().buscarPorId(reserva.getIdClase());
                     if (clase == null) {
                         continue;
                     }
                     if (clases.length() > 0) {
-                        clases.append("\n");
+                        clases.append("\n\n");
                     }
                     clases.append(getString(R.string.reserva_ficha, clase.getNombre(),
                             clase.getFecha(), clase.getHora()));
+                    int estado;
+                    if (ValidacionesClase.estaFinalizada(clase.getFecha(), clase.getHora(), ahora)) {
+                        estado = R.string.clase_finalizada;
+                    } else if (ValidacionesClase.admiteCambios(clase.getFecha(), clase.getHora(), ahora)) {
+                        estado = R.string.clase_programada;
+                    } else {
+                        estado = R.string.fecha_hora_clase_no_validas;
+                    }
+                    clases.append("\n").append(getString(estado));
                 }
                 String resultadoReservas = clases.length() == 0
                         ? getString(R.string.sin_reservas_cliente) : clases.toString();

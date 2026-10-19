@@ -1,6 +1,6 @@
 # Guía del código de GymManager
 
-Documento de estudio para el Proyecto Intermodular de DAM. Revisión: 16/10/2026, con el Ticket 27 incorporado.
+Documento de estudio para el Proyecto Intermodular de DAM. Revisión: 19/10/2026, con el Ticket 28 incorporado.
 
 Esta guía explica los archivos que existen en el repositorio. Los ejemplos de usuarios son hipotéticos; no se reproducen contraseñas, hashes, sales ni códigos QR personales. Para localizar el código, los enlaces son relativos a la raíz del proyecto.
 
@@ -95,7 +95,7 @@ Todas las clases de esta tabla están en `app/src/main/java/com/example/gymmanag
 | `MisClasesFragment` | `fragment_mis_clases.xml` | Reservas y cancelación. |
 | `PerfilFragment` | `fragment_perfil.xml` | Nombre, correo y cierre de sesión. |
 | `DetalleClaseActivity` | `activity_detalle_clase.xml` | Datos de una clase y reserva. |
-| `InicioAdminActivity` | `activity_inicio_admin.xml` | Entrada a clases y clientes. |
+| `InicioAdminActivity` | `activity_inicio_admin.xml` | Entrada a clases y clientes y cierre de sesión. |
 | `GestionClasesActivity` | `activity_gestion_clases.xml` | Listado y acciones sobre clases. |
 | `FormularioClaseActivity` | `activity_formulario_clase.xml` | Crear o editar una clase. |
 | `InscritosClaseActivity` | `activity_inscritos_clase.xml` | Usuarios apuntados a una clase. |
@@ -105,7 +105,7 @@ Todas las clases de esta tabla están en `app/src/main/java/com/example/gymmanag
 | XML de fila | Quién lo utiliza |
 |---|---|
 | `item_clase_cliente.xml` | `ClasesFragment`: nombre, datos, plazas o estado y VER CLASE. |
-| `item_clase_admin.xml` | `GestionClasesActivity`: datos, VER INSCRITOS, EDITAR y ELIMINAR. |
+| `item_clase_admin.xml` | `GestionClasesActivity`: datos, estado, VER INSCRITOS, EDITAR y ELIMINAR. |
 | `item_cliente.xml` | `GestionClientesActivity`: datos y VER FICHA. |
 | `item_reserva.xml` | `MisClasesFragment`: clase, fecha, estado y CANCELAR RESERVA. |
 | `item_dia_calendario.xml` | `ClasesFragment`: un día pulsable de la semana. |
@@ -249,20 +249,26 @@ Fuente: [InicioAdminActivity.java](app/src/main/java/com/example/gymmanager/Inic
 
 **Responsabilidad:** entrada del administrador. Recibe `idUsuario`. `cargarSaludo()` no recibe parámetros ni devuelve valor; consulta `UsuarioDao`, valida el rol y muestra el nombre o un saludo genérico. Los listeners abren `GestionClasesActivity` y `GestionClientesActivity` con el mismo ID. Si falla la consulta se registra el error y se mantiene el saludo del layout.
 
-**Ejemplo:** pulsar CLIENTES abre la búsqueda de clientes. No hay botón de cierre de sesión del administrador implementado.
+`activity_inicio_admin.xml` tiene una cabecera fija con GymManager, Administración y Cerrar sesión. Debajo, un único `ScrollView` permite alcanzar los botones de gestión en vertical y horizontal. Reutiliza los estilos y colores del proyecto para claro y oscuro.
+
+`cerrarSesion()` no recibe parámetros ni devuelve valor: abre una nueva `MainActivity` con `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK`. El login aparece con ambos campos vacíos y las Activities anteriores se retiran de la pila. No cambia la comprobación de credenciales ni elimina datos.
+
+**Ejemplo:** pulsar CLIENTES abre la búsqueda de clientes. Al regresar y cerrar sesión, Atrás desde el login muestra el lanzador del dispositivo; no recupera el administrador.
 
 ### GestionClasesActivity
 
 Fuente: [GestionClasesActivity.java](app/src/main/java/com/example/gymmanager/GestionClasesActivity.java).
 
-**Responsabilidad:** listado de clases y navegación a sus acciones. Recibe `idUsuario`; utiliza `UsuarioDao`, `ClaseDao`, `ReservaDao`, `GestorClases` y las Activities de formulario e inscritos.
+**Responsabilidad:** listado de clases y navegación a sus acciones. Recibe `idUsuario`; utiliza `UsuarioDao`, `ClaseDao`, `ReservaDao`, `GestorClases`, `ValidacionesClase` y las Activities de formulario e inscritos.
 
 - `cargarClases()`: sin parámetros, `void`; valida al administrador y obtiene clases y sus recuentos de reservas.
-- `mostrarClases(List<Clase>, List<Integer>)`: recibe clases y recuentos en el mismo orden; `void`, construye las tarjetas.
+- `mostrarClases(List<Clase>, List<Integer>)`: recibe clases y recuentos en el mismo orden; `void`, construye las tarjetas y muestra el estado junto a capacidad, inscritos y disponibles.
 - `abrirFormulario(int idClase)`: `void`; con ID positivo abre edición; con 0 no envía `idClase`, por lo que el formulario crea una clase.
 - `confirmarEliminacion(Clase)`: `void`; pide confirmación. `eliminarClase(int)` llama al gestor y recarga. `eliminacionEnCurso` evita lanzar acciones repetidas durante ese proceso.
 
 **Ejemplo:** eliminar una clase con inscritos muestra un rechazo y conserva la clase. VER INSCRITOS pasa los IDs del administrador y de la clase.
+
+El estado se calcula con `ValidacionesClase.estaFinalizada` y `admiteCambios`, pasando `System.currentTimeMillis()`: Finalizada desde el inicio, Programada si es futura válida y Fecha u hora no válidas si no se puede interpretar. No se copia la lógica de fechas ni se utilizan estas etiquetas para cambiar las reglas de creación, edición o eliminación del administrador. Se recalculan al cargar los datos; no hay temporizador.
 
 ### FormularioClaseActivity
 
@@ -277,6 +283,8 @@ Fuente: [FormularioClaseActivity.java](app/src/main/java/com/example/gymmanager/
 
 **Ejemplo:** cambiar la capacidad de una clase con 8 inscritos a 5 supera la validación de número positivo, pero el gestor rechaza el guardado porque faltan plazas para las reservas existentes.
 
+El formulario conserva un único `ScrollView` y aplica espacio para las barras del sistema y el teclado. En `activity_formulario_clase.xml`, nombre y capacidad usan `flagNoExtractUi` para evitar el editor a pantalla completa en horizontal; capacidad usa además `actionDone`. Con el teclado abierto se puede desplazar el contenido hasta mostrar y pulsar GUARDAR.
+
 ### InscritosClaseActivity
 
 Fuente: [InscritosClaseActivity.java](app/src/main/java/com/example/gymmanager/InscritosClaseActivity.java).
@@ -284,6 +292,8 @@ Fuente: [InscritosClaseActivity.java](app/src/main/java/com/example/gymmanager/I
 **Responsabilidad:** consultar quién está apuntado. Recibe `idUsuario` e `idClase`. `cargarInscritos()` no recibe parámetros ni devuelve valor; valida al administrador y la clase, usa `ReservaDao.obtenerUsuariosInscritos` y compone un texto con `StringBuilder`. Filtra administradores si los hubiera en el resultado y muestra teléfono solo cuando tiene contenido.
 
 **Ejemplo:** una clase sin clientes inscritos muestra el estado vacío. La pantalla consulta datos; no cancela reservas.
+
+`textoEstadoClaseInscritos` muestra el estado de la clase utilizando las mismas llamadas a `ValidacionesClase` que el listado. Las consultas de inscritos y sus permisos se mantienen.
 
 ### GestionClientesActivity
 
@@ -295,6 +305,8 @@ Fuente: [GestionClientesActivity.java](app/src/main/java/com/example/gymmanager/
 
 **Ejemplo:** buscar una parte del nombre devuelve clientes coincidentes. VER FICHA pasa `idUsuario` del administrador e `idCliente` de la fila; no son el mismo dato.
 
+El ajuste de espacios incluye `WindowInsetsCompat.Type.ime()` para el teclado. `activity_gestion_clientes.xml` combina `actionSearch` con `flagNoExtractUi`: se conserva la búsqueda desde el teclado y se evita su editor a pantalla completa. El `ScrollView` permite alcanzar BUSCAR con el teclado abierto.
+
 ### FichaClienteActivity
 
 Fuente: [FichaClienteActivity.java](app/src/main/java/com/example/gymmanager/FichaClienteActivity.java).
@@ -303,7 +315,7 @@ Fuente: [FichaClienteActivity.java](app/src/main/java/com/example/gymmanager/Fic
 
 `cargarFicha()` devuelve `void`: valida al administrador, rechaza fichas inexistentes o de administradores, consulta las reservas del cliente y obtiene la clase de cada una. Compone los textos de nombre, email, teléfono y reservas; el teléfono vacío se presenta como no registrado. `cerrarConMensaje(int)` recibe un recurso de texto y cierra con un aviso.
 
-**Ejemplo:** un cliente con dos reservas aparece con las dos clases, sus fechas y horas. La ficha no modifica datos ni ofrece cancelar, y todavía no añade la etiqueta Finalizada.
+**Ejemplo:** un cliente con dos reservas aparece con las dos clases, sus fechas, horas y estados Programada o Finalizada. `cargarFicha()` reutiliza `ValidacionesClase` y muestra un aviso si la fecha u hora no son válidas. La ficha no modifica datos ni ofrece cancelar; las reservas históricas siguen visibles.
 
 ## 7. Entidades y relaciones: Usuario, Clase y Reserva
 
@@ -795,21 +807,21 @@ Estas observaciones describen el código revisado y los pendientes del diario; n
 | Alcance local | No hay backend ni sincronización. Cada instalación mantiene su propia base. |
 | Cuentas | Usuarios de demostración inicializados por código; no hay registro, edición de clientes, cambio o recuperación de contraseña. No es un sistema comercial de cuentas. |
 | Sesión y roles | Login con ID transmitido entre pantallas; sin sesión persistente ni token. Hay comprobaciones de rol en pantallas de gestión y operaciones de los gestores; `PerfilFragment` solo consulta por ID y no valida explícitamente el rol. No todas las pantallas comparten una clase central de sesión. |
-| Administrador | No tiene cierre de sesión implementado. Falta mostrar Finalizada en su listado y en las reservas de la ficha del cliente. |
+| Administrador | Cabecera y cierre de sesión disponibles. Listado, consulta de inscritos y reservas de la ficha muestran Programada o Finalizada mediante `ValidacionesClase`, sin cambiar las reglas de gestión. |
 | Significado de Finalizada | Se aplica desde el inicio, porque Clase no tiene duración ni hora de fin. Depende del reloj y zona horaria del dispositivo; no hay referencia temporal del servidor. |
 | Actualización temporal | La etiqueta se calcula al cargar o mostrar datos; no hay temporizador. El gestor comprueba la operación cuando se solicita con el instante capturado a su entrada. |
 | Historial | Las reservas pasadas se conservan, pero no son una fotografía inmutable: editar la clase puede cambiar los datos que se presentan. No hay historial de cancelaciones. |
 | Edición de clases | Se valida formato en el formulario y capacidad respecto a inscritos en el gestor. No hay prohibición de crear o editar clases con fecha pasada ni de cambiar su fecha con reservas existentes. |
 | QR | Generación y visualización disponibles, sin lector, regeneración ni revocación. Escaneo con cámara física pendiente. Un QR estático se puede copiar y no demuestra quién lo presenta. |
 | Detector ZXing | El fallo intermitente de desarrollo se aisló en el test; `PURE_BARCODE` no comprueba todas las situaciones de una cámara. No se debe prometer lectura física universal. |
-| Orientación | Pendiente mejorar y completar las pruebas visuales horizontales; el diario recoge contenido reducido o que requiere desplazamiento con la barra inferior. |
+| Orientación | Las seis pantallas del administrador se comprobaron en vertical y horizontal, en claro y oscuro, incluido el teclado en formulario y búsqueda. Permanecen las limitaciones documentadas del cliente con la barra inferior; el Ticket 28 no modifica sus pestañas. |
 | Calendario | Guarda el día al girar y al volver del detalle; cambiar de pestaña crea otro Fragment y vuelve a hoy. No marca hoy de forma distinta del día seleccionado. |
 | Volumen de datos | Se cargan listas completas y se consultan recuentos o clases en bucles; las listas inflan todas sus filas. Adecuado al prototipo; para muchos datos habría que revisar consultas y presentación. |
 | Interfaz y accesibilidad | Hay estilos, tema oscuro y descripciones básicas. Quedan textos sin extraer a recursos y pruebas más completas de teclado, accesibilidad y tamaños de pantalla. |
 | Datos y copias | Room no cifra la base. El manifiesto permite backup y los XML de backup/extracción son plantillas sin exclusiones propias activas; no se debe afirmar que la base está excluida de las copias del sistema. |
 | Pruebas | Las 77 pruebas entre unitarias e instrumentadas no cubren todos los flujos de interfaz ni todas las condiciones simultáneas posibles. |
 
-No se ha iniciado el Ticket 28 ni se ha ampliado el alcance funcional durante esta documentación.
+El Ticket 28 mejora la presentación del administrador y añade su cierre de sesión. Mantiene la arquitectura, el esquema Room y las reglas de reservas y de gestión de clases.
 
 ## 17. Quince preguntas posibles del profesor y respuestas
 
@@ -856,7 +868,7 @@ No se ha iniciado el Ticket 28 ni se ha ampliado el alcance funcional durante es
     Para que las consultas de Room y el cálculo de contraseñas no bloqueen la interfaz. `ExecutorService` ejecuta el trabajo y `runOnUiThread` actualiza las vistas. Los gestores no crean sus propios hilos.
 
 15. **¿Qué has probado y qué mejorarías después?**
-    Hay 46 tests unitarios y 31 instrumentados, estos últimos ejecutados durante el desarrollo. Se prueban reglas, fechas, QR, contraseñas y migración con datos aislados. Mejoraría las pruebas horizontales y con cámara física, la interfaz del administrador y la gestión de sesión. Los tests no sustituyen todas las pruebas manuales.
+    Hay 46 tests unitarios y 31 instrumentados, estos últimos ejecutados durante el desarrollo. Se prueban reglas, fechas, QR, contraseñas y migración con datos aislados. El administrador ya tiene cierre de sesión, estados de clases y comprobaciones visuales en ambas orientaciones. Mejoraría las limitaciones horizontales del cliente, las pruebas con cámara física y la gestión de sesión. Los tests no sustituyen todas las pruebas manuales.
 
 ## 18. Guion de cinco minutos para presentar GymManager
 
@@ -886,8 +898,8 @@ Mostrar una reserva histórica de prueba y el método del gestor.
 
 ### 3:10–4:00 — Administrador, seguridad y QR
 
-«El administrador puede crear, editar y eliminar clases sin reservas, ver inscritos y buscar clientes. No permite reducir la capacidad por debajo de los inscritos. Para autenticar guardo un hash PBKDF2 con una sal aleatoria por usuario y vuelvo a calcularlo al comprobar la contraseña. El QR utiliza un identificador aleatorio persistente, sin incluir nombre ni correo. Se genera una vez y la pestaña solo lo dibuja. Para añadirlo a bases existentes implementé una migración de versión 1 a 2 que conserva los datos anteriores.»
+«El administrador puede crear, editar y eliminar clases sin reservas, ver inscritos y buscar clientes. No permite reducir la capacidad por debajo de los inscritos. Ve los estados Programada y Finalizada y puede cerrar sesión, vaciando la pila de pantallas. Para autenticar guardo un hash PBKDF2 con una sal aleatoria por usuario y vuelvo a calcularlo al comprobar la contraseña. El QR utiliza un identificador aleatorio persistente, sin incluir nombre ni correo. Se genera una vez y la pestaña solo lo dibuja. Para añadirlo a bases existentes implementé una migración de versión 1 a 2 que conserva los datos anteriores.»
 
 ### 4:00–5:00 — Pruebas, decisiones y pendientes
 
-«He separado pruebas unitarias, que se ejecutan en el ordenador, de pruebas instrumentadas, que utilizan Android. Hay 46 unitarias y 31 instrumentadas superadas; estas últimas se ejecutaron durante el desarrollo. Cubren validaciones, calendario, QR, contraseñas, reglas de reservas y clases y conservación de datos al migrar. Los tests de los gestores utilizan Room en memoria y los de migración una base temporal propia. También registro las pruebas manuales y sus pendientes en el diario. Como mejoras quedan el escaneo con cámara física, la adaptación horizontal y algunos estados de la interfaz del administrador. El QR es estático y se puede copiar: todavía no es un control de acceso completo. He priorizado un código sencillo, con responsabilidades claras, que pueda explicar y mantener.»
+«He separado pruebas unitarias, que se ejecutan en el ordenador, de pruebas instrumentadas, que utilizan Android. Hay 46 unitarias y 31 instrumentadas superadas; estas últimas se ejecutaron durante el desarrollo. Cubren validaciones, calendario, QR, contraseñas, reglas de reservas y clases y conservación de datos al migrar. Los tests de los gestores utilizan Room en memoria y los de migración una base temporal propia. También registro las pruebas manuales y sus pendientes en el diario. El administrador se ha comprobado en claro, oscuro y ambas orientaciones. Como mejoras quedan el escaneo con cámara física y las limitaciones horizontales del cliente. El QR es estático y se puede copiar: todavía no es un control de acceso completo. He priorizado un código sencillo, con responsabilidades claras, que pueda explicar y mantener.»

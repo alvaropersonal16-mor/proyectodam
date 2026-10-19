@@ -12,6 +12,8 @@
     <string name="login_correcto_administrador">Login correcto - Administrador</string>
     <string name="error_inicio_sesion">No se ha podido iniciar sesión. Inténtalo de nuevo.</string>
     <string name="bienvenida_administrador">Bienvenido, administrador</string>
+    <string name="administracion">Administración</string>
+    <string name="cerrar_sesion_admin">Cerrar sesión</string>
     <string name="saludo_usuario">Hola %1$s</string>
     <string name="saludo_generico">Hola</string>
     <string name="gestionar_clases">GESTIONAR CLASES</string>
@@ -59,6 +61,8 @@
     </plurals>
     <string name="clase_completa">Clase completa</string>
     <string name="clase_finalizada">Finalizada</string>
+    <string name="clase_programada">Programada</string>
+    <string name="fecha_hora_clase_no_validas">Fecha u hora no válidas</string>
     <string name="boton_clase_finalizada">CLASE FINALIZADA</string>
     <string name="boton_fecha_invalida">FECHA U HORA NO VÁLIDAS</string>
     <string name="ver_clase">VER CLASE</string>

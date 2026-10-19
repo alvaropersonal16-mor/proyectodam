@@ -1,50 +1,93 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
+    android:orientation="vertical"
     tools:context=".InicioAdminActivity">
 
+    <!-- Cabecera fija; solo el contenido inferior se desplaza. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="24dp">
+        android:background="@color/fondo_tarjeta"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/espacio_medio">
 
-        <TextView
-            android:layout_width="match_parent"
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            style="@style/Texto.Marca"
-            android:text="@string/titulo_gymmanager" />
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/textoSaludo"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:text="@string/bienvenida_administrador"
-            style="@style/Texto.TituloPantalla" />
+            <TextView
+                style="@style/Texto.Marca"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="start"
+                android:text="@string/app_name"
+                android:textSize="20sp" />
+
+            <TextView
+                style="@style/Texto.Secundario"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/administracion" />
+
+        </LinearLayout>
 
         <Button
-            android:id="@+id/botonGestionarClases"
-            style="@style/Boton.Principal"
-            android:layout_width="match_parent"
+            android:id="@+id/botonCerrarSesionAdmin"
+            style="@style/Boton.Navegacion"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:minHeight="48dp"
-            android:text="@string/gestionar_clases" />
-
-        <Button
-            android:id="@+id/botonClientes"
-            style="@style/Boton.Principal"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:minHeight="48dp"
-            android:text="@string/clientes" />
+            android:layout_marginStart="8dp"
+            android:text="@string/cerrar_sesion_admin"
+            android:textAllCaps="false" />
 
     </LinearLayout>
 
-</ScrollView>
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/espacio_grande">
+
+            <TextView
+                android:id="@+id/textoSaludo"
+                style="@style/Texto.TituloPantalla"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/bienvenida_administrador" />
+
+            <Button
+                android:id="@+id/botonGestionarClases"
+                style="@style/Boton.Principal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:minHeight="48dp"
+                android:text="@string/gestionar_clases" />
+
+            <Button
+                android:id="@+id/botonClientes"
+                style="@style/Boton.Principal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:minHeight="48dp"
+                android:text="@string/clientes" />
+
+        </LinearLayout>
+
+    </ScrollView>
+
+</LinearLayout>

@@ -59,7 +59,8 @@ public class GestionClientesActivity extends AppCompatActivity {
         });
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets barrasSistema = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets barrasSistema = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.ime());
             v.setPadding(barrasSistema.left, barrasSistema.top,
                     barrasSistema.right, barrasSistema.bottom);
             return insets;

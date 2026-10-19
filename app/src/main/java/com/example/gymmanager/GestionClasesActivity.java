@@ -18,6 +18,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.gymmanager.datos.GymManagerDatabase;
 import com.example.gymmanager.logica.GestorClases;
+import com.example.gymmanager.logica.ValidacionesClase;
 import com.example.gymmanager.modelo.Clase;
 import com.example.gymmanager.modelo.Usuario;
 
@@ -119,6 +120,7 @@ public class GestionClasesActivity extends AppCompatActivity {
         }
         listaClases.removeAllViews();
         botonCrearClase.setEnabled(true);
+        long ahora = System.currentTimeMillis();
         for (int indice = 0; indice < clases.size(); indice++) {
             Clase clase = clases.get(indice);
             int inscritos = inscritosPorClase.get(indice);
@@ -127,10 +129,18 @@ public class GestionClasesActivity extends AppCompatActivity {
             View fila = getLayoutInflater().inflate(R.layout.item_clase_admin, listaClases, false);
             TextView textoNombre = fila.findViewById(R.id.textoNombreClaseAdmin);
             TextView textoClase = fila.findViewById(R.id.textoDatosClaseAdmin);
+            TextView textoEstado = fila.findViewById(R.id.textoEstadoClaseAdmin);
             Button botonVerInscritos = fila.findViewById(R.id.botonVerInscritos);
             Button botonEditarClase = fila.findViewById(R.id.botonEditarClase);
             Button botonEliminarClase = fila.findViewById(R.id.botonEliminarClase);
             textoNombre.setText(clase.getNombre());
+            if (ValidacionesClase.estaFinalizada(clase.getFecha(), clase.getHora(), ahora)) {
+                textoEstado.setText(R.string.clase_finalizada);
+            } else if (ValidacionesClase.admiteCambios(clase.getFecha(), clase.getHora(), ahora)) {
+                textoEstado.setText(R.string.clase_programada);
+            } else {
+                textoEstado.setText(R.string.fecha_hora_clase_no_validas);
+            }
             textoClase.setText(getString(R.string.datos_clase_admin, clase.getFecha(),
                     clase.getHora(), clase.getCapacidad(), inscritos, disponibles));
             botonVerInscritos.setOnClickListener(v -> {

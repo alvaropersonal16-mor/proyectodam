@@ -1325,3 +1325,70 @@ Fecha del registro: 16/10/2026. Tiempo de documentación: no medido; no se añad
 - No se han detectado errores bloqueantes. Solo se añaden o actualizan la guía y este diario; no se cambia código funcional, tests, Room ni esquema. No se ha instalado, desinstalado, reiniciado ni borrado la aplicación o la base del emulador; tampoco se han modificado los QR ni iniciado el Ticket 28.
 - Permanecen los pendientes documentados: cámara física para QR, hallazgo del detector general de ZXing, estado Finalizada en administrador y mejora de pruebas horizontales. La guía también diferencia las validaciones del formulario de las comprobaciones del gestor y señala las limitaciones de sesión, historial, copias del sistema y escala del prototipo.
 - Se han comprobado `git diff --check` y `git diff --cached --check`, sin errores. El índice contiene exclusivamente este diario y la guía; el código del Ticket 27 ya está en el commit anterior. No se incluyen bases, copias ni archivos de configuración local.
+
+## Ticket 28 — Mejora del panel del administrador
+
+Fecha del registro y del cierre: 19/10/2026.
+Tiempo aproximado: no medido por separado; no se añade una estimación sin un registro de tiempos.
+
+### Implementación aprobada
+
+- El panel principal muestra una cabecera fija con «GymManager», «Administración» y «Cerrar sesión». Se construye con `LinearLayout` y componentes existentes, reutilizando los estilos y colores claros y oscuros del proyecto. Debajo queda un único `ScrollView` para el saludo y los botones de gestión; no se anidan desplazamientos.
+- `InicioAdminActivity.cerrarSesion()` abre una nueva `MainActivity` con `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK`. Los campos de correo y contraseña aparecen vacíos y se retiran las pantallas anteriores. No se cambia el comportamiento del login ni se borran usuarios o reservas al salir.
+- `GestionClasesActivity` añade el estado a cada tarjeta, manteniendo fecha, hora, capacidad, inscritos y disponibles. `InscritosClaseActivity` muestra el estado de la clase consultada y `FichaClienteActivity` lo añade a cada reserva del cliente, incluidas las históricas.
+- Las tres pantallas reutilizan `ValidacionesClase.estaFinalizada` y `admiteCambios`, con la hora actual del dispositivo. «Finalizada» significa que ya ha llegado la fecha y hora de inicio, incluido el instante exacto de comienzo; «Programada» corresponde a una clase futura válida. Una fecha u hora inválidas se muestran como tales, sin clasificarlas como futuras. No se duplica la interpretación de fechas ni se cambia `ValidacionesClase`.
+- Las etiquetas son presentación: no desactivan la edición ni introducen restricciones temporales nuevas en la gestión del administrador. Se conservan las reglas de creación, edición, aforo y eliminación, las comprobaciones de rol y las consultas de inscritos. El estado se calcula al cargar los datos; no se añade un temporizador.
+- Se conservan los `ScrollView` de las pantallas de gestión, formulario, inscritos, clientes y ficha. Los textos y botones usan los estilos existentes y se han revisado en vertical y horizontal, en claro y oscuro.
+- `GestionClientesActivity` aplica también los espacios de `WindowInsetsCompat.Type.ime()` para el teclado. Los campos de nombre y capacidad del formulario y el buscador usan `flagNoExtractUi` para evitar el editor del teclado a pantalla completa en horizontal. Se combina con `actionSearch` en la búsqueda y `actionDone` en capacidad. Con el teclado abierto se puede desplazar el contenido hasta mostrar y pulsar BUSCAR o GUARDAR.
+
+### Archivos de la implementación
+
+- Java, en `app/src/main/java/com/example/gymmanager/`: `InicioAdminActivity.java`, `GestionClasesActivity.java`, `InscritosClaseActivity.java`, `FichaClienteActivity.java` y `GestionClientesActivity.java`.
+- XML, en `app/src/main/res/layout/`: `activity_inicio_admin.xml`, `item_clase_admin.xml`, `activity_inscritos_clase.xml`, `activity_formulario_clase.xml` y `activity_gestion_clientes.xml`.
+- Textos: `app/src/main/res/values/strings.xml`.
+- Son 11 archivos funcionales aprobados. En el cierre solo se actualizan este diario y las referencias desactualizadas del administrador en `GUIA_CODIGO_GYMMANAGER.md`: 13 archivos en total para publicar.
+- No se modifican Room, entidades, DAO, esquema o versión 2 de la base, migraciones, gestores, reglas de reservas, código QR, dependencias ni las cuatro pestañas del cliente. No se inicia el Ticket 29.
+
+### Pruebas realizadas durante el desarrollo
+
+- Se compilaron `:app:assembleDebug` y `:app:assembleDebugAndroidTest` y se ejecutó `:app:testDebugUnitTest --rerun`, con `BUILD SUCCESSFUL`. Tras el ajuste final de `flagNoExtractUi` se repitieron las comprobaciones: 46 tests unitarios superados, sin fallos, errores ni omisiones.
+- Se instalaron los APK de aplicación y pruebas con `adb install -r --user 15` y se ejecutó `am instrument --user 15 -w -r com.example.gymmanager.test/androidx.test.runner.AndroidJUnitRunner`. Resultado con el APK final: `OK (31 tests)`. Corresponden a `GestorClasesTest` (6), `GestorReservasTest` (19), `MigracionCodigoQrTest` (5) y `ExampleInstrumentedTest` (1). No se utilizó `connectedDebugAndroidTest` ni se desinstaló la aplicación real.
+- Las pruebas que escriben datos se realizaron en el usuario Android temporal `GymManagerTicket28` (15), con su almacenamiento separado. Los tests de gestores utilizan Room en memoria y los de migración su base de prueba; no abren la base real del usuario original.
+- Se creó `PruebaT28` con fecha `20/10/2026`, hora `07:31` y capacidad 3. Apareció como «Programada». Se cambió el nombre a `PruebaT28Editada` y la capacidad a 4; el listado mostró los valores actualizados. Cancelar la confirmación de eliminación conservó la clase; confirmar después su eliminación la retiró del listado al no tener reservas.
+- En esa base temporal se cambió Yoga a una fecha futura y se reservó desde un cliente de demostración. El administrador mostró capacidad 15, un inscrito y 14 disponibles. La consulta de inscritos identificó al cliente; los intentos confirmados de eliminar la clase con su reserva quedaron bloqueados y conservaron los datos.
+- La búsqueda por correo permitió abrir la ficha del cliente correcto y consultar la reserva «Programada». También se comprobaron una clase sin inscritos y la ficha de otro cliente sin reservas. Al editar después la fecha de Yoga a `12/10/2026`, la reserva siguió existiendo y se mostró «Finalizada» en listado, inscritos y ficha.
+- Las seis pantallas del administrador se recorrieron en el emulador Pixel 9 Pro, Android 16 / API 36, en las cuatro combinaciones de tema claro u oscuro y orientación vertical u horizontal. Se comprobaron cabecera, tarjetas, datos, botones y diálogos legibles, desplazamiento hasta las acciones y uso del formulario y de la búsqueda con el teclado abierto. Estas comprobaciones se hicieron con el código final; no se afirma que cubran todos los dispositivos o tamaños de letra.
+- Se verificó el cierre de sesión: ambos campos del login vacíos y una sola entrada activa en la pila de la aplicación, `MainActivity`. Atrás mostró el lanzador de Android y no recuperó el administrador.
+
+### Incidencias del entorno de pruebas
+
+- Al iniciar las pruebas no había un emulador conectado. Se arrancó el existente sin borrar datos y sin cargar ni guardar snapshots. La ejecución inicial de `adb` en el entorno restringido no podía crear su directorio de configuración; se utilizó la ejecución autorizada fuera de esa restricción, sin cambiar archivos del proyecto.
+- Gboard mostró el tutorial de escritura con lápiz y capturó texto destinado al nombre de una clase. Se desactivó la escritura con lápiz únicamente en el usuario temporal y se repitió la entrada. No se atribuyó ese fallo a la aplicación.
+- El editor de Gboard a pantalla completa ocultaba los controles en horizontal. Se resolvió en los XML con `flagNoExtractUi` y se repitieron compilación, tests y comprobaciones de pantalla con el APK actualizado.
+- Las primeras comprobaciones por ADB incluyeron pulsaciones sobre controles parcialmente tapados, gestos sobre campos o teclado y la apertura de otra ficha de demostración. Se ajustaron los gestos al margen del contenido, se comprobó la visibilidad completa de los botones y se buscó el correo exacto antes de verificar la ficha. Los fallos de esos intentos no se contaron como pruebas funcionales superadas. La herramienta temporal también necesitó ampliar el buffer de lectura de los volcados de Android.
+- El volcado de Android conserva referencias históricas a Activities como fuentes de orientación. Para comprobar el cierre se revisaron las entradas activas `Hist` de la pila, que contenían solo `MainActivity`, y se confirmó el resultado pulsando Atrás.
+- Se volvió al usuario Android original y se detuvo el temporal antes de eliminarlo; el primer intento de retirarlo durante la transición de usuario no tuvo éxito. La retirada final se completó y solo quedó el usuario original. Esto pertenece al desarrollo: durante el cierre no se repiten esas operaciones ni se borra ningún dato del emulador.
+
+### Conservación de los datos
+
+- Durante el desarrollo se compararon las huellas SHA-256 de `gymmanager.db`, `gymmanager.db-wal` y `gymmanager.db-shm` del usuario original antes y después de las pruebas y tras retirar el usuario temporal. Las tres coincidieron exactamente. La base real y los códigos QR persistidos se conservaron; no fue necesario leer ni publicar sus códigos.
+- Las capturas, scripts auxiliares y salida de los instrumentados quedaron como artefactos locales en `build/ticket28`, excluidos por Git. No se incorporan bases, copias de seguridad, credenciales, hashes de contraseñas, sales ni QR personales a los cambios de este ticket.
+
+### Revisión y pruebas del cierre
+
+- Aprobación de la implementación recibida antes del cierre. Se han releído `AGENTS.md`, el diario y la guía, y revisado `git status`, el diff completo de los 11 archivos y las referencias de navegación, estilos y validaciones. Los cambios corresponden exclusivamente al Ticket 28; no se ha encontrado un error bloqueante ni se ha alterado el código funcional aprobado.
+- Tras `git fetch origin`, `HEAD` y `origin/main` coincidían en `4bc3ccb6eae7c97e54b8bd8656b77df63e719324`, sin commits pendientes en ninguna dirección.
+- Ejecutados en este cierre `:app:assembleDebug` y `:app:testDebugUnitTest --rerun`, con el Wrapper, el JDK de Android Studio y la caché Gradle del usuario: `BUILD SUCCESSFUL` en 16 segundos. El APK estaba actualizado (`UP-TO-DATE`) y la tarea de tests se ejecutó de nuevo.
+- Los informes XML actuales confirman 46 tests superados, sin fallos, errores ni omisiones: `ExampleUnitTest` (1), `CalendarioSemanalTest` (11), `CodigoQrTest` (9), `ValidacionesClaseTest` (22) y `SeguridadContrasenasTest` (3).
+- Los 31 instrumentados y las comprobaciones visuales y funcionales anteriores pertenecen al desarrollo del Ticket 28. No se repiten en este cierre porque el código funcional no cambia; se conserva su resultado como antecedente real, separado de las pruebas actuales.
+- En este cierre no se instala, desinstala, inicia ni borra la aplicación o sus datos en el emulador. La conservación de base y QR se apoya en las comparaciones realizadas durante el desarrollo; no se presenta como una nueva comprobación de datos del cierre.
+- `git diff --check` correcto. Se han comprobado los 26 enlaces locales de la guía, todos existentes, y la selección de archivos: únicamente los 11 de implementación aprobados y los dos documentos. No se añaden bases, secretos, copias de seguridad, capturas ni herramientas temporales.
+- El usuario ha aprobado el cierre y autorizado la publicación con el mensaje `feat: mejora panel de administracion` y un push normal a `origin/main`, sin force.
+
+### Qué explicar en la defensa
+
+- La cabecera y el desplazamiento se resuelven con contenedores XML sencillos y estilos existentes; no requieren otra Activity ni dependencias nuevas.
+- El cierre crea un login nuevo y limpia su tarea mediante las flags del `Intent`. La pila de navegación no es una base de datos de sesiones y limpiarla no elimina los registros de Room.
+- Las pantallas presentan el estado reutilizando `ValidacionesClase`; «Finalizada» se calcula desde el inicio porque el modelo no contiene hora de fin. Estas etiquetas no cambian las reglas del administrador ni las reservas históricas.
+- Los espacios del teclado evitan solapamientos y `flagNoExtractUi` evita su editor a pantalla completa. El contenido sigue desplazándose para alcanzar las acciones cuando queda poco espacio.
+- Las pruebas se separan por propósito y fecha: unitarias en el ordenador, instrumentadas con bases aisladas y comprobaciones de pantalla en un usuario Android temporal. Los resultados del desarrollo no se presentan como nuevas ejecuciones del cierre.

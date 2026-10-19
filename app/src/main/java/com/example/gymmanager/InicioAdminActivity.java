@@ -41,6 +41,8 @@ public class InicioAdminActivity extends AppCompatActivity {
         textoSaludo = findViewById(R.id.textoSaludo);
         Button botonGestionarClases = findViewById(R.id.botonGestionarClases);
         Button botonClientes = findViewById(R.id.botonClientes);
+        Button botonCerrarSesion = findViewById(R.id.botonCerrarSesionAdmin);
+        botonCerrarSesion.setOnClickListener(v -> cerrarSesion());
 
         botonGestionarClases.setOnClickListener(v -> {
             Intent intent = new Intent(InicioAdminActivity.this, GestionClasesActivity.class);
@@ -60,6 +62,13 @@ public class InicioAdminActivity extends AppCompatActivity {
             return insets;
         });
         cargarSaludo();
+    }
+
+    private void cerrarSesion() {
+        Intent intent = new Intent(this, MainActivity.class);
+        // Crea un login vacío y elimina las pantallas de la sesión anterior.
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
     }
 
     private void cargarSaludo() {

@@ -23,6 +23,13 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp" />
 
+        <TextView
+            android:id="@+id/textoEstadoClaseAdmin"
+            style="@style/Texto.Estado"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" />
+
         <Button
             android:id="@+id/botonVerInscritos"
             style="@style/Boton.Secundario"
