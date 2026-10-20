@@ -8,6 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.example.gymmanager.datos.GymManagerDatabase;
 import com.example.gymmanager.modelo.Clase;
+import com.example.gymmanager.modelo.Reserva;
 import com.example.gymmanager.modelo.Usuario;
 
 import org.junit.After;
@@ -296,6 +297,69 @@ public class GestorReservasTest {
         assertEquals(GestorReservas.MENSAJE_FECHA_INVALIDA,
                 GestorReservas.cancelar(baseDatos, idCliente, idDeLaReserva(idCliente), AHORA));
         assertTrue(baseDatos.reservaDao().existeReserva(idCliente, idClaseInvalida));
+    }
+
+    @Test
+    public void usuarioInexistenteNoPuedeReservar() {
+        int idClase = crearClase(5);
+        for (int idUsuario : new int[]{-1, 0, 999}) {
+            assertEquals("El usuario ya no existe",
+                    GestorReservas.reservar(baseDatos, idUsuario, idClase, AHORA));
+        }
+        assertEquals(0, baseDatos.reservaDao().contarPorClase(idClase));
+    }
+
+    @Test
+    public void noSePuedeReservarUnaClaseInexistente() {
+        int idCliente = crearUsuario("cliente@test.com", false);
+        assertEquals("La clase ya no está disponible",
+                GestorReservas.reservar(baseDatos, idCliente, 999, AHORA));
+        assertTrue(baseDatos.reservaDao().obtenerPorUsuario(idCliente).isEmpty());
+    }
+
+    @Test
+    public void usuarioInexistenteNoPuedeCancelarYSeConservaLaReserva() {
+        int idCliente = crearUsuario("cliente@test.com", false);
+        int idClase = crearClase(5);
+        GestorReservas.reservar(baseDatos, idCliente, idClase, AHORA);
+        int idReserva = idDeLaReserva(idCliente);
+
+        for (int idUsuario : new int[]{-1, 0, 999}) {
+            assertEquals("El usuario ya no existe",
+                    GestorReservas.cancelar(baseDatos, idUsuario, idReserva, AHORA));
+        }
+        assertEquals(idReserva, idDeLaReserva(idCliente));
+        assertEquals(1, baseDatos.reservaDao().contarPorClase(idClase));
+    }
+
+    @Test
+    public void administradorNoPuedeCancelarUnaReservaPropiaAunqueExista() {
+        int idAdministrador = crearUsuario("admin@test.com", true);
+        int idClase = crearClase(5);
+        // Simula una reserva anterior o insertada por DAO, sin pasar por el gestor.
+        Reserva reserva = new Reserva();
+        reserva.setIdUsuario(idAdministrador);
+        reserva.setIdClase(idClase);
+        int idReserva = (int) baseDatos.reservaDao().insertar(reserva);
+
+        assertEquals("Solo clientes pueden cancelar reservas",
+                GestorReservas.cancelar(baseDatos, idAdministrador, idReserva, AHORA));
+        assertEquals(idReserva, idDeLaReserva(idAdministrador));
+        assertEquals(1, baseDatos.reservaDao().contarPorClase(idClase));
+    }
+
+    @Test
+    public void administradorNoPuedeCancelarUnaReservaDeUnCliente() {
+        int idAdministrador = crearUsuario("admin@test.com", true);
+        int idCliente = crearUsuario("cliente@test.com", false);
+        int idClase = crearClase(5);
+        GestorReservas.reservar(baseDatos, idCliente, idClase, AHORA);
+        int idReserva = idDeLaReserva(idCliente);
+
+        assertEquals("Solo clientes pueden cancelar reservas",
+                GestorReservas.cancelar(baseDatos, idAdministrador, idReserva, AHORA));
+        assertEquals(idReserva, idDeLaReserva(idCliente));
+        assertEquals(1, baseDatos.reservaDao().contarPorClase(idClase));
     }
 
     // Fecha y hora local como milisegundos, con el mes de 1 a 12.

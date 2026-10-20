@@ -136,6 +136,112 @@ public class GestorClasesTest {
         assertEquals(5, clase.getCapacidad());
     }
 
+    @Test
+    public void rechazaNombresInvalidosAlCrearYEditarSinPasarPorFormulario() {
+        for (String nombre : new String[]{null, "", "   ", "\t\n"}) {
+            comprobarDatosInvalidos(nombre, "20/11/2026", "10:00", 5,
+                    R.string.nombre_clase_obligatorio);
+        }
+    }
+
+    @Test
+    public void rechazaFechasInvalidasAlCrearYEditarSinPasarPorFormulario() {
+        for (String fecha : new String[]{null, "", "31/02/2026", "29/02/2027",
+                "2026-11-20", "1/1/2026"}) {
+            comprobarDatosInvalidos("Yoga", fecha, "10:00", 5, R.string.fecha_clase_invalida);
+        }
+    }
+
+    @Test
+    public void rechazaHorasInvalidasAlCrearYEditarSinPasarPorFormulario() {
+        for (String hora : new String[]{null, "", "24:00", "12:60", "9:00", "10:00:00"}) {
+            comprobarDatosInvalidos("Yoga", "20/11/2026", hora, 5, R.string.hora_clase_invalida);
+        }
+    }
+
+    @Test
+    public void rechazaCapacidadesInvalidasAlCrearYEditarSinPasarPorFormulario() {
+        for (int capacidad : new int[]{0, -1, Integer.MIN_VALUE}) {
+            comprobarDatosInvalidos("Yoga", "20/11/2026", "10:00", capacidad,
+                    R.string.capacidad_clase_invalida);
+        }
+    }
+
+    // Comprueba tanto el resultado como que no se inserta ni cambia la clase o su reserva.
+    private void comprobarDatosInvalidos(String nombre, String fecha, String hora,
+                                         int capacidad, int mensajeEsperado) {
+        int numeroClases = baseDatos.claseDao().obtenerTodas().size();
+        int idAdministrador = crearUsuario("admin" + numeroClases + "@test.com", true);
+        int idCliente = crearUsuario("cliente" + numeroClases + "@test.com", false);
+        int idClase = crearClase(5);
+        crearReserva(idCliente, idClase);
+        int idReserva = baseDatos.reservaDao().obtenerPorUsuario(idCliente).get(0).getIdReserva();
+
+        assertEquals(mensajeEsperado, GestorClases.guardarClase(baseDatos, idAdministrador, 0,
+                nombre, fecha, hora, capacidad));
+        assertEquals(mensajeEsperado, GestorClases.guardarClase(baseDatos, idAdministrador, idClase,
+                nombre, fecha, hora, capacidad));
+
+        assertEquals(numeroClases + 1, baseDatos.claseDao().obtenerTodas().size());
+        Clase clase = baseDatos.claseDao().buscarPorId(idClase);
+        assertEquals("Clase de prueba", clase.getNombre());
+        assertEquals("20/11/2026", clase.getFecha());
+        assertEquals("10:00", clase.getHora());
+        assertEquals(5, clase.getCapacidad());
+        assertEquals(idReserva,
+                baseDatos.reservaDao().obtenerPorUsuario(idCliente).get(0).getIdReserva());
+    }
+
+    @Test
+    public void usuarioInexistenteNoPuedeCrearEditarNiEliminarClases() {
+        int idClase = crearClase(5);
+        for (int idUsuario : new int[]{-1, 0, 999}) {
+            assertEquals(R.string.acceso_solo_administrador,
+                    GestorClases.guardarClase(baseDatos, idUsuario, 0,
+                            "Nueva", "20/11/2026", "11:00", 10));
+            assertEquals(R.string.acceso_solo_administrador,
+                    GestorClases.guardarClase(baseDatos, idUsuario, idClase,
+                            "Cambiada", "20/11/2026", "11:00", 10));
+            assertEquals(R.string.acceso_solo_administrador,
+                    GestorClases.eliminarClase(baseDatos, idUsuario, idClase));
+        }
+        assertEquals(1, baseDatos.claseDao().obtenerTodas().size());
+        assertEquals("Clase de prueba", baseDatos.claseDao().buscarPorId(idClase).getNombre());
+        assertEquals(5, baseDatos.claseDao().buscarPorId(idClase).getCapacidad());
+    }
+
+    @Test
+    public void noSePuedeEditarNiEliminarUnaClaseInexistente() {
+        int idAdministrador = crearUsuario("admin@test.com", true);
+        assertEquals(R.string.clase_no_disponible,
+                GestorClases.guardarClase(baseDatos, idAdministrador, 999,
+                        "Yoga", "20/11/2026", "10:00", 5));
+        assertEquals(R.string.clase_no_disponible,
+                GestorClases.eliminarClase(baseDatos, idAdministrador, 999));
+        assertTrue(baseDatos.claseDao().obtenerTodas().isEmpty());
+    }
+
+    @Test
+    public void seConservaLaCreacionYEdicionDeClasesPasadas() {
+        int idAdministrador = crearUsuario("admin@test.com", true);
+        assertEquals(R.string.clase_creada,
+                GestorClases.guardarClase(baseDatos, idAdministrador, 0,
+                        "  Yoga  ", "01/01/2020", "00:00", 1));
+        Clase clase = baseDatos.claseDao().obtenerTodas().get(0);
+        assertEquals("Yoga", clase.getNombre());
+        int idCliente = crearUsuario("cliente@test.com", false);
+        crearReserva(idCliente, clase.getIdClase());
+
+        assertEquals(R.string.clase_actualizada,
+                GestorClases.guardarClase(baseDatos, idAdministrador, clase.getIdClase(),
+                        "Pilates", "29/02/2020", "23:59", 1));
+        Clase editada = baseDatos.claseDao().buscarPorId(clase.getIdClase());
+        assertEquals("29/02/2020", editada.getFecha());
+        assertEquals("23:59", editada.getHora());
+        assertEquals(1, editada.getCapacidad()); // Capacidad igual a los inscritos: válida.
+        assertTrue(baseDatos.reservaDao().existeReserva(idCliente, clase.getIdClase()));
+    }
+
     // Las reglas de clases no usan la contraseña, por eso no se calcula su hash.
     private int crearUsuario(String email, boolean esAdministrador) {
         Usuario usuario = new Usuario();

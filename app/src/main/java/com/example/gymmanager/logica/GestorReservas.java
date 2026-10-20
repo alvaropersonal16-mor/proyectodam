@@ -75,6 +75,13 @@ public final class GestorReservas {
     public static String cancelar(GymManagerDatabase baseDatos, int idUsuario, int idReserva,
                                   long ahoraMillis) {
         return baseDatos.runInTransaction(() -> {
+            Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
+            if (usuario == null) {
+                return "El usuario ya no existe";
+            }
+            if (usuario.getEsAdministrador()) {
+                return "Solo clientes pueden cancelar reservas";
+            }
             Reserva reserva = null;
             // Se busca entre las reservas del propio usuario: nadie cancela reservas ajenas.
             for (Reserva candidata : baseDatos.reservaDao().obtenerPorUsuario(idUsuario)) {

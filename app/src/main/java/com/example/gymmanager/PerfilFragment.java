@@ -8,6 +8,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -52,13 +53,23 @@ public class PerfilFragment extends Fragment {
     private void cargarPerfil() {
         FragmentActivity actividad = requireActivity();
         int idUsuario = ((InicioClienteActivity) actividad).getIdUsuario();
+        // No conservar datos anteriores si el usuario deja de tener acceso.
+        textoNombre.setText("");
+        textoEmail.setText("");
         ejecutorDatos.execute(() -> {
             try {
                 GymManagerDatabase baseDatos = GymManagerDatabase.obtenerInstancia(
                         actividad.getApplicationContext());
                 Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
                 actividad.runOnUiThread(() -> {
-                    if (!isAdded() || usuario == null) {
+                    if (!isAdded() || getView() == null
+                            || actividad.isFinishing() || actividad.isDestroyed()) {
+                        return;
+                    }
+                    if (usuario == null || usuario.getEsAdministrador()) {
+                        Toast.makeText(actividad, R.string.acceso_solo_clientes,
+                                Toast.LENGTH_SHORT).show();
+                        actividad.finish();
                         return;
                     }
                     textoNombre.setText(usuario.getNombre());

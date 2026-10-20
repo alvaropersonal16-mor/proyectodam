@@ -11,6 +11,10 @@ public final class ValidacionesClase {
     private ValidacionesClase() {
     }
 
+    public static boolean nombreValido(String nombre) {
+        return nombre != null && !nombre.trim().isEmpty();
+    }
+
     // Fecha real con formato dd/MM/yyyy.
     public static boolean fechaValida(String fecha) {
         if (fecha == null || !fecha.matches("[0-9]{2}/[0-9]{2}/[0-9]{4}")) {

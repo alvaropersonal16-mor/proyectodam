@@ -1,6 +1,6 @@
 # Guía del código de GymManager
 
-Documento de estudio para el Proyecto Intermodular de DAM. Revisión: 19/10/2026, con el Ticket 29 incorporado.
+Documento de estudio para el Proyecto Intermodular de DAM. Revisión: 20/10/2026, con el Ticket 31 incorporado.
 
 Esta guía explica los archivos que existen en el repositorio. Los ejemplos de usuarios son hipotéticos; no se reproducen contraseñas, hashes, sales ni códigos QR personales. Para localizar el código, los enlaces son relativos a la raíz del proyecto.
 
@@ -176,7 +176,9 @@ No hay registro de cuentas, recuperación de contraseña ni sesión persistente 
 
 Fuente: [InicioClienteActivity.java](app/src/main/java/com/example/gymmanager/InicioClienteActivity.java).
 
-**Responsabilidad:** mantener la barra inferior y alojar el Fragment elegido. Recibe `idUsuario` por `Intent` y rechaza valores no positivos. Utiliza `BottomNavigationView`, el gestor de Fragments y los cuatro Fragments del cliente. La comprobación inicial del contenedor no consulta el rol en Room; cada sección aplica las comprobaciones que se describen debajo.
+**Responsabilidad:** mantener la barra inferior y alojar el Fragment elegido. Recibe `idUsuario` por `Intent` y rechaza valores no positivos. Utiliza `BottomNavigationView`, el gestor de Fragments, los cuatro Fragments del cliente y `UsuarioDao` para comprobar el acceso.
+
+En `onResume()` consulta Room en un ejecutor y comprueba que el usuario exista y sea cliente. Si no cumple los requisitos, muestra un aviso y cierra la Activity; si falla la consulta, también cierra. La primera sección se muestra después de esa comprobación. `clienteValidado` permite atender las selecciones de la barra solo tras validar al usuario; `onPause()` lo vuelve a poner a `false` y al regresar se consulta otra vez. Es un booleano en memoria, no una sesión persistente ni una autenticación nueva. Cada sección conserva sus propias comprobaciones, también al restaurarse tras un giro. `onDestroy()` cierra el ejecutor.
 
 `mostrarSeccion(int idPestana)` devuelve `void`: busca el Fragment por una etiqueta formada con el ID de la pestaña. Solo lo crea y añade a `contenedorSeccion` la primera vez; después oculta el anterior y muestra el elegido mediante `hide` y `show`. `setMaxLifecycle` limita las secciones ocultas a `STARTED` y permite que la visible llegue a `RESUMED`, donde refresca sus datos en `onResume()`. `commitNow()` aplica el cambio antes de atender otra selección. Pulsar de nuevo la pestaña actual no crea otro Fragment.
 
@@ -233,7 +235,7 @@ Fuente: [PerfilFragment.java](app/src/main/java/com/example/gymmanager/PerfilFra
 
 **Responsabilidad:** mostrar nombre y email y permitir salir. Utiliza `InicioClienteActivity`, `UsuarioDao`, `Usuario` e `Intent`.
 
-`cargarPerfil()` no recibe parámetros ni devuelve valor: consulta por el ID de la Activity y muestra los datos si el usuario existe. No realiza aquí una comprobación explícita de rol. `cerrarSesion()` tampoco devuelve valor: abre `MainActivity` con `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK` para retirar las pantallas anteriores.
+`cargarPerfil()` no recibe parámetros ni devuelve valor: vacía los textos anteriores, consulta por el ID de la Activity y muestra nombre y email solo si el usuario existe y es cliente. Si no existe o es administrador, muestra un aviso y cierra la Activity. Antes de actualizar las vistas comprueba que el Fragment siga añadido y tenga vista y que la Activity no esté cerrándose ni destruida. `cerrarSesion()` tampoco devuelve valor: abre `MainActivity` con `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK` para retirar las pantallas anteriores.
 
 **Ejemplo:** tras cerrar sesión se ve el login y Atrás no recupera el perfil. No se elimina ningún usuario, reserva ni código QR al salir.
 
@@ -284,7 +286,7 @@ Fuente: [FormularioClaseActivity.java](app/src/main/java/com/example/gymmanager/
 
 - `cargarFormulario(boolean rellenarCampos)`: `void`; valida rol y existencia de la clase. En edición carga valores si el booleano es verdadero. Al recrearse no los sobrescribe, para respetar la restauración de campos de Android.
 - `seleccionarFecha()` y `seleccionarHora()`: sin parámetros ni retorno; abren `DatePickerDialog` y `TimePickerDialog` y escriben los formatos esperados. En `Calendar` el mes empieza en 0; por eso se suma 1 al mostrarlo.
-- `guardarClase()`: sin parámetros ni retorno; rechaza nombre vacío, fecha u hora incorrectas y capacidad no entera, fuera del rango de `int`, cero o negativa. Después llama al gestor en segundo plano.
+- `guardarClase()`: sin parámetros ni retorno; convierte la capacidad escrita a `int` y rechaza texto no entero o fuera de rango. Reutiliza `ValidacionesClase.nombreValido`, `fechaValida`, `horaValida` y `capacidadValida` para mostrar errores en los campos. Después llama al gestor en segundo plano, que vuelve a aplicar esas reglas antes de guardar.
 - `mostrarErrorYCerrar(int mensaje)`: recibe un ID de texto; `void`, muestra el mensaje y cierra la pantalla.
 
 **Ejemplo:** cambiar la capacidad de una clase con 8 inscritos a 5 supera la validación de número positivo, pero el gestor rechaza el guardado porque faltan plazas para las reservas existentes.
@@ -482,13 +484,17 @@ Fuente: [GestorClases.java](app/src/main/java/com/example/gymmanager/logica/Gest
 
 **Responsabilidad:** aplicar permisos y reglas de persistencia de clases. Utiliza `GymManagerDatabase`, sus DAO, `Usuario`, `Clase` y los identificadores de mensajes `R.string`.
 
-`guardarClase(baseDatos, idUsuario, idClase, nombre, fecha, hora, capacidad)` recibe esos datos y devuelve un `int` con un recurso de texto. Dentro de la transacción valida administrador; si `idClase>0`, busca la clase y rechaza una capacidad inferior a sus reservas. Conserva el ID al actualizar. Sin ID positivo crea un objeto y lo inserta.
+`guardarClase(baseDatos, idUsuario, idClase, nombre, fecha, hora, capacidad)` recibe esos datos y devuelve un `int` con un recurso de texto. Dentro de la transacción comprueba que el usuario exista y sea administrador y valida nombre, fecha, hora y capacidad con `ValidacionesClase`. Si `idClase>0`, busca la clase y rechaza una capacidad inferior a sus reservas. Conserva el ID al actualizar. Sin ID positivo crea un objeto y lo inserta. Guarda el nombre con `trim()`, igual que el formulario.
 
-La validación de nombre no vacío, fecha, hora y capacidad positiva se hace en `FormularioClaseActivity` con `ValidacionesClase`. `guardarClase` no repite todas esas validaciones: no se debe afirmar que cualquier llamada directa al gestor queda validada en formato y contenido.
+Validar en el formulario permite indicar el error en el campo correspondiente antes de pedir el guardado. Validar en el gestor protege también las llamadas que no pasan por ese formulario. Ambos utilizan las mismas funciones de `ValidacionesClase`: se repite la comprobación en dos puntos, pero la regla se escribe una sola vez. Por ejemplo, una capacidad cero se rechaza tanto desde la pantalla como desde una llamada directa al gestor.
+
+Los permisos se comprueban antes de modificar los datos porque recibir un ID no demuestra que el usuario exista ni que tenga el rol adecuado. `GestorClases` exige administrador para guardar o eliminar; `GestorReservas` exige cliente para reservar o cancelar. Al cancelar también comprueba que la reserva sea de ese cliente. La comprobación en el gestor protege la operación aunque la pantalla no haya filtrado la petición.
 
 `eliminarClase(baseDatos, idUsuario, idClase)` recibe los IDs y devuelve otro `R.string`. Comprueba rol y reservas antes de la transacción y vuelve a comprobar rol, existencia y reservas dentro de ella antes de eliminar.
 
 **Ejemplo:** con cuatro inscritos, editar capacidad de diez a seis funciona; bajarla a tres se rechaza. Con cualquier reserva, incluso histórica, el borrado de la clase se bloquea.
+
+En estas operaciones intervienen `FormularioClaseActivity` para recoger datos y mostrar mensajes, `ValidacionesClase` para las reglas de los campos y `GestorClases` para decidir si se guarda o elimina. `GymManagerDatabase.runInTransaction` agrupa las comprobaciones y la escritura; los DAO consultan o modifican las filas. La transacción evita que la comprobación del aforo o de las reservas quede separada del cambio. Si una excepción sale del bloque, Room revierte sus escrituras. Devolver un mensaje de rechazo no provoca por sí mismo un rollback: en esas ramas no se ha escrito nada.
 
 ### ValidacionesClase
 
@@ -498,6 +504,7 @@ Fuente: [ValidacionesClase.java](app/src/main/java/com/example/gymmanager/logica
 
 | Método | Recibe | Devuelve |
 |---|---|---|
+| `nombreValido(String)` | Nombre. | `boolean`: no nulo y con contenido después de `trim()`. |
 | `fechaValida(String)` | Fecha. | `boolean`: formato exacto y día real. |
 | `horaValida(String)` | Hora. | `boolean`: `HH:mm`, entre 00:00 y 23:59. |
 | `capacidadValida(int)` | Capacidad. | `boolean`: mayor que cero. |
@@ -570,7 +577,7 @@ Una transacción agrupa lecturas, comprobaciones y escritura como una operación
 1. `MisClasesFragment` lee las reservas del usuario y muestra las clases asociadas.
 2. Solo una clase futura válida ofrece el botón de cancelar.
 3. El diálogo exige pulsar Sí, cancelar; Volver no hace cambios.
-4. El gestor consulta las reservas del usuario recibido y busca `idReserva` entre ellas, dentro de la transacción. Un ID ajeno o inexistente devuelve La reserva ya no existe.
+4. Dentro de la transacción, el gestor consulta `UsuarioDao.buscarPorId` y rechaza usuarios inexistentes o administradores. Después consulta las reservas del cliente y busca `idReserva` entre ellas. Un ID de reserva ajeno o inexistente devuelve La reserva ya no existe.
 5. Consulta la clase y comprueba fecha y hora respecto al instante recibido.
 6. Si sigue siendo futura, ejecuta `ReservaDao.eliminar(reserva)`; si ya comenzó o los datos son inválidos, conserva el registro.
 7. El Fragment muestra el mensaje y vuelve a cargar las reservas. La plaza libre se recupera porque los recuentos posteriores ya no incluyen esa fila.
@@ -717,9 +724,9 @@ Se ejecutan en el ordenador con JUnit y no abren la base real. Estas son todas l
 | `ExampleUnitTest` | 1 | Prueba de plantilla `addition_isCorrect`: suma básica; no prueba una función del gimnasio. |
 | `logica/CalendarioSemanalTest` | 11 | Comprueba lunes a domingo, cambios de mes y año, textos y filtrado ordenado. Ejemplo: un día devuelve únicamente sus clases y primero la de la mañana. |
 | `logica/CodigoQrTest` | 9 | Formato, ausencia de datos personales en el contenido, 1000 códigos distintos, rechazos, decodificación, margen y colores y QR distintos. Incluye lectura de 300 códigos aleatorios con `PURE_BARCODE` y detector general con tres códigos fijos de prueba. |
-| `logica/ValidacionesClaseTest` | 22 | Fechas y horas, capacidad y límites temporales. Ejemplo: el comienzo exacto ya no admite cambios. |
+| `logica/ValidacionesClaseTest` | 24 | Nombre, fechas y horas, capacidad y límites temporales. Ejemplo: rechaza nombres nulos, vacíos o de espacios y acepta nombres con contenido. |
 | `seguridad/SeguridadContrasenasTest` | 3 | Compara PBKDF2 con Java, verifica aceptación/rechazo y sales diferentes. |
-| **Total** | **46** | Sin fallos, errores ni omisiones en la ejecución de este cierre. |
+| **Total** | **48** | Sin fallos, errores ni omisiones en el cierre del Ticket 31, el 20/10/2026. |
 
 Sus métodos `@Test` no reciben parámetros y devuelven `void`; una aserción fallida hace fallar el caso. Los ayudantes de calendario preparan fechas y clases de prueba. `CodigoQrTest.leerQr(int[], int)` recibe píxeles y tamaño y devuelve el texto decodificado; utiliza ZXing como lector de prueba, no como lector de la aplicación.
 
@@ -732,10 +739,10 @@ Necesitan un dispositivo o emulador y se ejecutan con `AndroidJUnit4`. Permiten 
 | Clase | Tests | Dependencias, preparación y ejemplo |
 |---|---:|---|
 | `ExampleInstrumentedTest` | 1 | `useAppContext` comprueba el paquete de la aplicación; no automatiza una navegación. |
-| `logica/GestorClasesTest` | 6 | Room en memoria y `GestorClases`: alta, edición con reservas conservadas, aforo, borrado y permisos de cliente. |
-| `logica/GestorReservasTest` | 19 | Room en memoria, gestor y referencia temporal fija: reserva correcta, duplicados, aforo, roles, clases comenzadas, cancelación propia o ajena, datos inválidos e historial conservado. |
+| `logica/GestorClasesTest` | 13 | Room en memoria y `GestorClases`: alta, edición, aforo, borrado, datos inválidos sin formulario, usuarios inexistentes y rol incorrecto. Comprueba que un rechazo conserve los datos y las reservas y que siga permitiéndose crear o editar clases pasadas. |
+| `logica/GestorReservasTest` | 24 | Room en memoria, gestor y referencia temporal fija: reserva correcta, duplicados, aforo, roles, clases comenzadas, cancelación propia o ajena, datos inválidos e historial. Añade usuarios o clases inexistentes y rechazo de cancelaciones por administradores, incluso si tienen una reserva propia. |
 | `datos/MigracionCodigoQrTest` | 5 | SQLite temporal y Room: migración, conservación de datos, esquema e índice, rechazo de duplicados, persistencia y reparación idempotente. |
-| **Total** | **31** | Superados durante el desarrollo, según el traspaso y el diario. No repetidos en este cierre documental. |
+| **Total** | **43** | Superados durante el desarrollo del Ticket 31 el 20/10/2026. No repetidos en este cierre documental. |
 
 En los tests de gestores, `crearBaseDatos()` construye una base en memoria en cada caso y `cerrarBaseDatos()` la cierra; ambos devuelven `void`. Los ayudantes reciben los datos de prueba y devuelven los IDs insertados. Las variantes temporales del gestor evitan que los tests de clases futuras fallen solo porque pasa el tiempo.
 
@@ -754,7 +761,7 @@ La primera línea ejecuta la lógica con una hora fija. La segunda comprueba el 
 
 ### Qué sigue necesitando pruebas manuales
 
-El conjunto actual no automatiza todas las pantallas, la cámara física, el aspecto horizontal, TalkBack o todos los casos de recreación de pantallas. El diario separa pruebas visuales realizadas de pendientes. Tener Espresso declarado como dependencia no significa que exista una suite de pruebas visuales de todos los flujos.
+El conjunto actual no automatiza todas las pantallas, la cámara física, el aspecto horizontal, TalkBack o todos los casos de recreación de pantallas. Quedan por automatizar los casos negativos de acceso en `InicioClienteActivity` y `PerfilFragment`; las pruebas de permisos de los gestores sí están automatizadas. El diario separa pruebas visuales realizadas de pendientes. Tener Espresso declarado como dependencia no significa que exista una suite de pruebas visuales de todos los flujos.
 
 ## 15. Cómo compilar y ejecutar el proyecto
 
@@ -800,7 +807,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 `-r` solicita conservar los datos de la aplicación durante la actualización, siempre que firma y paquete sean compatibles. Si la instalación se rechaza, hay que analizar el motivo; no desinstalar como solución automática. Estos comandos se explican como instrucciones de uso y no se han ejecutado durante este cierre.
 
-Los instrumentados requieren preparar también el APK de pruebas. En el desarrollo se utilizó `adb install -r` y `am instrument` para conservar la instalación. No se han repetido ni se ha utilizado `connectedDebugAndroidTest` en este cierre, porque el flujo de instalación/desinstalación de pruebas puede afectar a los datos que se quieren conservar.
+Los instrumentados requieren preparar también el APK de pruebas. En el desarrollo del Ticket 31, el 20/10/2026, se utilizaron `adb install -r --user 17` y `am instrument --user 17` con el usuario temporal `GymManagerTicket31` y su almacenamiento separado. Los 43 tests pasaron. No se han repetido ni se ha utilizado `connectedDebugAndroidTest` en este cierre, que solo modifica documentación.
 
 ### Comprobaciones de Git
 
@@ -814,12 +821,12 @@ Estas observaciones describen el código revisado y los pendientes del diario; n
 |---|---|
 | Alcance local | No hay backend ni sincronización. Cada instalación mantiene su propia base. |
 | Cuentas | Usuarios de demostración inicializados por código; no hay registro, edición de clientes, cambio o recuperación de contraseña. No es un sistema comercial de cuentas. |
-| Sesión y roles | Login con ID transmitido entre pantallas; sin sesión persistente ni token. Hay comprobaciones de rol en pantallas de gestión y operaciones de los gestores; `PerfilFragment` solo consulta por ID y no valida explícitamente el rol. No todas las pantallas comparten una clase central de sesión. |
+| Sesión y roles | Login con ID transmitido entre pantallas; sin sesión persistente ni token. Inicio del cliente y Perfil comprueban existencia y rol cliente. Los gestores validan el rol antes de escribir y la cancelación exige propiedad. No se ha añadido una clase central de sesión ni un sistema de autenticación nuevo. |
 | Administrador | Cabecera y cierre de sesión disponibles. Listado, consulta de inscritos y reservas de la ficha muestran Programada o Finalizada mediante `ValidacionesClase`, sin cambiar las reglas de gestión. |
 | Significado de Finalizada | Se aplica desde el inicio, porque Clase no tiene duración ni hora de fin. Depende del reloj y zona horaria del dispositivo; no hay referencia temporal del servidor. |
 | Actualización temporal | La etiqueta se calcula al cargar o mostrar datos; no hay temporizador. El gestor comprueba la operación cuando se solicita con el instante capturado a su entrada. |
 | Historial | Las reservas pasadas se conservan, pero no son una fotografía inmutable: editar la clase puede cambiar los datos que se presentan. No hay historial de cancelaciones. |
-| Edición de clases | Se valida formato en el formulario y capacidad respecto a inscritos en el gestor. No hay prohibición de crear o editar clases con fecha pasada ni de cambiar su fecha con reservas existentes. |
+| Edición de clases | Formulario y gestor reutilizan las reglas de nombre, fecha, hora y capacidad; el gestor comprueba además capacidad respecto a inscritos. No hay prohibición de crear o editar clases con fecha pasada ni de cambiar su fecha con reservas existentes. |
 | QR | Generación y visualización disponibles, sin lector, regeneración ni revocación. Escaneo con cámara física pendiente. Un QR estático se puede copiar y no demuestra quién lo presenta. |
 | Detector ZXing | El fallo intermitente de desarrollo se aisló en el test; `PURE_BARCODE` no comprueba todas las situaciones de una cámara. No se debe prometer lectura física universal. |
 | Orientación | Las seis pantallas del administrador y las cuatro pestañas del cliente se comprobaron en vertical y horizontal, en claro y oscuro. En el cliente, el contenido se desplaza para alcanzar botones y mostrar el QR completo cuando hay poco espacio. No se han probado todos los dispositivos ni tamaños de letra. |
@@ -827,11 +834,13 @@ Estas observaciones describen el código revisado y los pendientes del diario; n
 | Volumen de datos | Se cargan listas completas y se consultan recuentos o clases en bucles; las listas inflan todas sus filas. Adecuado al prototipo; para muchos datos habría que revisar consultas y presentación. |
 | Interfaz y accesibilidad | Hay estilos, tema oscuro y descripciones básicas. Quedan textos sin extraer a recursos y pruebas más completas de teclado, accesibilidad y tamaños de pantalla. |
 | Datos y copias | Room no cifra la base. El manifiesto permite backup y los XML de backup/extracción son plantillas sin exclusiones propias activas; no se debe afirmar que la base está excluida de las copias del sistema. |
-| Pruebas | Las 77 pruebas entre unitarias e instrumentadas no cubren todos los flujos de interfaz ni todas las condiciones simultáneas posibles. |
+| Pruebas | Las 91 pruebas entre unitarias e instrumentadas no cubren todos los flujos de interfaz ni todas las condiciones simultáneas posibles. Quedan por automatizar los casos negativos de acceso en Inicio del cliente y Perfil. |
 
 El Ticket 28 mejora la presentación del administrador y añade su cierre de sesión. Mantiene la arquitectura, el esquema Room y las reglas de reservas y de gestión de clases.
 
 El Ticket 29 conserva el estado del calendario al navegar y mejora la presentación de las cuatro pestañas del cliente. Reutiliza los Fragments existentes y mantiene Room, las reglas de reservas y el contenido y generación del QR. Los 31 instrumentados y las comprobaciones visuales se ejecutaron durante su desarrollo; el cierre solo actualiza documentación y repite compilación y unitarios.
+
+El Ticket 31 refuerza la validación en el gestor y los permisos existentes, sin cambiar esquema, migraciones, QR, calendario, diseño ni reglas funcionales. Se han superado 48 unitarios en su cierre y 43 instrumentados durante su desarrollo el 20/10/2026. Las huellas de los tres archivos de la base real coincidieron antes y después de las pruebas del desarrollo; el cierre documental no realiza operaciones en el emulador.
 
 ## 17. Quince preguntas posibles del profesor y respuestas
 
@@ -863,7 +872,7 @@ El Ticket 29 conserva el estado del calendario al navegar y mejora la presentaci
    Se muestra Finalizada desde el instante de inicio, ya que no hay hora de fin en el modelo. No permite nuevas reservas ni cancelar las existentes. Sus reservas siguen guardadas y se pueden consultar.
 
 10. **¿Cómo evitas cancelar la reserva de otra persona?**
-    El gestor busca el ID de la reserva únicamente entre las reservas del usuario recibido. Si no está, no elimina nada. También comprueba la fecha de la clase dentro de la transacción.
+    El gestor comprueba primero que el usuario exista y sea cliente. Busca el ID de la reserva únicamente entre sus reservas; si no está, no elimina nada. También comprueba la fecha de la clase. Todo ocurre dentro de la transacción antes de borrar.
 
 11. **¿Por qué no guardas la contraseña directamente?**
     Guardo una derivación PBKDF2 y una sal aleatoria. Al autenticar, calculo con lo escrito y esa misma sal y comparo hashes. No necesito recuperar la contraseña original. Las cuentas de demostración siguen siendo una limitación del prototipo.
@@ -878,7 +887,7 @@ El Ticket 29 conserva el estado del calendario al navegar y mejora la presentaci
     Para que las consultas de Room y el cálculo de contraseñas no bloqueen la interfaz. `ExecutorService` ejecuta el trabajo y `runOnUiThread` actualiza las vistas. Los gestores no crean sus propios hilos.
 
 15. **¿Qué has probado y qué mejorarías después?**
-    Hay 46 tests unitarios y 31 instrumentados, estos últimos ejecutados durante el desarrollo. Se prueban reglas, fechas, QR, contraseñas y migración con datos aislados. Administrador y cliente se han comprobado en claro, oscuro y ambas orientaciones. El calendario conserva la selección al navegar y girar. Mejoraría las pruebas con cámara física, la accesibilidad en más tamaños de pantalla y la gestión de sesión. Los tests no sustituyen todas las pruebas manuales.
+    Hay 48 tests unitarios y 43 instrumentados; estos últimos se ejecutaron durante el desarrollo del Ticket 31 el 20/10/2026. Se prueban validaciones, permisos, reglas, fechas, QR, contraseñas y migración con datos aislados. Administrador y cliente se han comprobado en claro, oscuro y ambas orientaciones durante los tickets de interfaz. El calendario conserva la selección al navegar y girar. Mejoraría las pruebas con cámara física, la accesibilidad, la gestión de sesión y la automatización de accesos rechazados en Inicio del cliente y Perfil. Los tests no sustituyen todas las pruebas manuales.
 
 ## 18. Guion de cinco minutos para presentar GymManager
 
@@ -902,7 +911,7 @@ Señalar el diagrama de relaciones y localizar las entidades.
 
 ### 2:15–3:10 — Reglas y separación del código
 
-«Las pantallas se ocupan de mostrar datos y responder a pulsaciones. Las reglas principales están en GestorClases, GestorReservas y ValidacionesClase. Al reservar compruebo usuario, rol, fecha, duplicados y aforo dentro de una transacción antes de insertar. Al cancelar busco la reserva entre las del propio usuario y compruebo si la clase sigue siendo futura. Desde su hora de inicio se muestra Finalizada: no permite reservar ni cancelar y conserva las reservas como historial. Uso ese inicio porque el modelo no contiene una hora de fin. Las operaciones se ejecutan en segundo plano para mantener fluida la interfaz.»
+«Las pantallas muestran datos y responden a pulsaciones. El formulario señala errores y el gestor vuelve a validar antes de escribir, usando las mismas funciones de ValidacionesClase. Al reservar compruebo usuario, rol, fecha, duplicados y aforo dentro de una transacción. Al cancelar exijo un cliente existente, una reserva propia y una clase futura. Desde su inicio se muestra Finalizada: no permite reservar ni cancelar y conserva las reservas como historial. Uso ese inicio porque el modelo no contiene hora de fin. Las operaciones se ejecutan en segundo plano para mantener fluida la interfaz.»
 
 Mostrar una reserva histórica de prueba y el método del gestor.
 
@@ -912,4 +921,4 @@ Mostrar una reserva histórica de prueba y el método del gestor.
 
 ### 4:00–5:00 — Pruebas, decisiones y pendientes
 
-«He separado pruebas unitarias, que se ejecutan en el ordenador, de pruebas instrumentadas, que utilizan Android. Hay 46 unitarias y 31 instrumentadas superadas; estas últimas se ejecutaron durante el desarrollo. Cubren validaciones, calendario, QR, contraseñas, reglas de reservas y clases y conservación de datos al migrar. Los tests de los gestores utilizan Room en memoria y los de migración una base temporal propia. También registro las pruebas manuales y sus pendientes en el diario. Administrador y cliente se han comprobado en claro, oscuro y ambas orientaciones. El calendario conserva la selección entre pestañas y al girar. Quedan el escaneo con cámara física y pruebas de accesibilidad en más dispositivos. El QR es estático y se puede copiar: todavía no es un control de acceso completo. He priorizado un código sencillo, con responsabilidades claras, que pueda explicar y mantener.»
+«He separado pruebas unitarias, que se ejecutan en el ordenador, de pruebas instrumentadas, que utilizan Android. Hay 48 unitarias y 43 instrumentadas superadas; estas últimas se ejecutaron durante el desarrollo del Ticket 31. Cubren validaciones, permisos, calendario, QR, contraseñas, reservas, clases y migración. Los tests de gestores utilizan Room en memoria y los de migración una base temporal propia. Registro las pruebas y sus pendientes en el diario. Las comprobaciones de interfaz incluyen ambos temas y orientaciones durante los tickets correspondientes; el calendario conserva la selección al navegar y girar. Quedan el escaneo físico, más pruebas de accesibilidad y automatizar los accesos rechazados en Inicio del cliente y Perfil. El QR es estático y se puede copiar. He priorizado código sencillo que pueda explicar y mantener.»

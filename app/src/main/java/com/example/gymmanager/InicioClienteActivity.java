@@ -1,6 +1,7 @@
 package com.example.gymmanager;
 
 import android.os.Bundle;
+import android.util.Log;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -13,14 +14,22 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.lifecycle.Lifecycle;
 
+import com.example.gymmanager.datos.GymManagerDatabase;
+import com.example.gymmanager.modelo.Usuario;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 // Pantalla principal del cliente: muestra una sección (fragment) y la barra inferior.
 // La barra pertenece a esta Activity, por eso no desaparece al cambiar de pestaña.
 public class InicioClienteActivity extends AppCompatActivity {
 
+    private final ExecutorService ejecutorDatos = Executors.newSingleThreadExecutor();
     private int idUsuario;
     private int idPestanaActual = R.id.pestanaClases;
+    private boolean clienteValidado;
+    private BottomNavigationView barra;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,15 +52,63 @@ public class InicioClienteActivity extends AppCompatActivity {
             return insets;
         });
 
-        BottomNavigationView barra = findViewById(R.id.barraNavegacionCliente);
+        barra = findViewById(R.id.barraNavegacionCliente);
         barra.setOnItemSelectedListener(item -> {
+            if (!clienteValidado) {
+                return false;
+            }
             mostrarSeccion(item.getItemId());
             return true;
         });
         if (savedInstanceState != null) {
             idPestanaActual = savedInstanceState.getInt("pestanaActual", R.id.pestanaClases);
         }
-        barra.setSelectedItemId(idPestanaActual);
+        // La primera sección se muestra después de comprobar el usuario en Room.
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (idUsuario <= 0 || isFinishing()) {
+            return;
+        }
+        ejecutorDatos.execute(() -> {
+            try {
+                GymManagerDatabase baseDatos = GymManagerDatabase.obtenerInstancia(
+                        getApplicationContext());
+                Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()
+                            || !getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) {
+                        return;
+                    }
+                    if (usuario == null || usuario.getEsAdministrador()) {
+                        Toast.makeText(this, R.string.acceso_solo_clientes,
+                                Toast.LENGTH_SHORT).show();
+                        finish();
+                        return;
+                    }
+                    clienteValidado = true;
+                    barra.setSelectedItemId(idPestanaActual);
+                    mostrarSeccion(idPestanaActual);
+                });
+            } catch (RuntimeException error) {
+                Log.e("GymManager", "Error al comprobar el acceso del cliente", error);
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        Toast.makeText(this, R.string.error_inicio_sesion,
+                                Toast.LENGTH_SHORT).show();
+                        finish();
+                    }
+                });
+            }
+        });
+    }
+
+    @Override
+    protected void onPause() {
+        clienteValidado = false;
+        super.onPause();
     }
 
     private void mostrarSeccion(int idPestana) {
@@ -95,5 +152,11 @@ public class InicioClienteActivity extends AppCompatActivity {
 
     public int getIdUsuario() {
         return idUsuario;
+    }
+
+    @Override
+    protected void onDestroy() {
+        ejecutorDatos.shutdown();
+        super.onDestroy();
     }
 }

@@ -21,6 +21,19 @@ public final class GestorClases {
             if (usuario == null || !usuario.getEsAdministrador()) {
                 return R.string.acceso_solo_administrador;
             }
+            // El gestor también valida cuando se llama sin pasar por el formulario.
+            if (!ValidacionesClase.nombreValido(nombre)) {
+                return R.string.nombre_clase_obligatorio;
+            }
+            if (!ValidacionesClase.fechaValida(fecha)) {
+                return R.string.fecha_clase_invalida;
+            }
+            if (!ValidacionesClase.horaValida(hora)) {
+                return R.string.hora_clase_invalida;
+            }
+            if (!ValidacionesClase.capacidadValida(capacidad)) {
+                return R.string.capacidad_clase_invalida;
+            }
             Clase clase;
             if (idClase > 0) {
                 clase = baseDatos.claseDao().buscarPorId(idClase);
@@ -33,7 +46,7 @@ public final class GestorClases {
             } else {
                 clase = new Clase();
             }
-            clase.setNombre(nombre);
+            clase.setNombre(nombre.trim());
             clase.setFecha(fecha);
             clase.setHora(hora);
             clase.setCapacidad(capacidad);

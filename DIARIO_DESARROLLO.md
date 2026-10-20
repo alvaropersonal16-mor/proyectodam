@@ -1454,3 +1454,61 @@ Tiempo aproximado: no registrado; no se estima sin datos.
 - El contenido puede necesitar desplazamiento en horizontal; las acciones y el QR completo son alcanzables. Las pruebas no cubren todos los dispositivos, escalas de letra o servicios de accesibilidad.
 - Para la defensa: distinguir la reutilización de una instancia al cambiar de pestaña del guardado de estado que Android usa al recrear la Activity. La semana deriva del día seleccionado y no necesita otro dato persistido. `setMaxLifecycle` controla cuándo se refrescan las secciones; no cambia las reglas de Room o de las reservas.
 - Borde y etiqueta representan hoy; relleno representa selección. Ajustar la vista del QR no genera otro UUID ni cambia su contenido. Las comprobaciones visuales, los tests y las comparaciones de archivos tienen propósitos distintos y se documentan por separado.
+
+## Ticket 31 — Refuerzo de validaciones y permisos
+
+Fecha del desarrollo, las pruebas y el cierre: 20/10/2026.
+Tiempo aproximado: no registrado por separado; no se añade una estimación sin datos.
+
+### Implementación aprobada
+
+- `GestorClases.guardarClase` comprueba dentro de la transacción que el usuario exista y sea administrador y que nombre, fecha, hora y capacidad sean válidos antes de insertar o actualizar. Una llamada directa al gestor queda protegida aunque no pase por `FormularioClaseActivity`.
+- Se añade `ValidacionesClase.nombreValido`: rechaza `null`, texto vacío y texto sin contenido después de `trim()`. El formulario y el gestor utilizan esta función, junto con `fechaValida`, `horaValida` y `capacidadValida`; las reglas no se copian en dos lugares. El gestor guarda el nombre con `trim()`, igual que el formulario.
+- Se conservan las reglas de clases: crear o editar con fecha pasada sigue permitido; al editar se mantienen ID y reservas; la capacidad debe ser positiva y no inferior al número de inscritos; una clase con reservas no se elimina. Las comprobaciones de administrador en el borrado ya existían y se mantienen.
+- `GestorReservas.cancelar` consulta al usuario dentro de la transacción y rechaza usuarios inexistentes y administradores. Después mantiene la búsqueda de la reserva entre las del propio cliente: no se pueden cancelar reservas ajenas. Se mantienen las comprobaciones de fecha y hora, la conservación del historial y la eliminación solo de reservas futuras válidas. La reserva de clases ya comprobaba existencia y rol cliente.
+- `InicioClienteActivity` consulta existencia y rol cliente en `onResume`, en un ejecutor. La primera sección se muestra después de validar; mientras no se valida, el listener no acepta selecciones de la barra. `onPause` invalida el booleano en memoria y al regresar se consulta otra vez. Si el usuario no es válido o falla la consulta se cierra la Activity. No se añade una sesión persistente ni un sistema de autenticación nuevo.
+- `PerfilFragment` limpia los textos anteriores y solo muestra datos de un cliente existente. Si el usuario no existe o es administrador muestra un aviso y cierra la Activity. Comprueba también que la vista y la Activity sigan disponibles antes de presentar el resultado.
+- Se conservan Java y XML, la arquitectura sencilla, las dependencias, entidades, DAO, esquema y versión 2 de Room y la migración existente. No se modifica QR, calendario ni diseño visual ni se comienza el Ticket 32.
+
+### Archivos incluidos
+
+- Producción, en `app/src/main/java/com/example/gymmanager/`: `FormularioClaseActivity.java`, `InicioClienteActivity.java`, `PerfilFragment.java`, `logica/GestorClases.java`, `logica/GestorReservas.java` y `logica/ValidacionesClase.java`.
+- Unitarios: `app/src/test/java/com/example/gymmanager/logica/ValidacionesClaseTest.java`.
+- Instrumentados, en `app/src/androidTest/java/com/example/gymmanager/logica/`: `GestorClasesTest.java` y `GestorReservasTest.java`.
+- Son nueve archivos Java de implementación y pruebas aprobados. En el cierre solo se modifican este diario y `GUIA_CODIGO_GYMMANAGER.md`: once archivos en total para publicar.
+
+### Pruebas añadidas y resultados del desarrollo
+
+- `ValidacionesClaseTest` pasa de 22 a 24 tests: rechazo de nombres nulos, vacíos o compuestos por espacios y aceptación de nombres con contenido.
+- `GestorClasesTest` pasa de 6 a 13 tests con Room en memoria. Se prueban datos inválidos al crear y editar sin formulario, usuarios inexistentes, clases inexistentes y conservación de la creación y edición de clases pasadas. Las aserciones comprueban los mensajes y que los rechazos no inserten ni modifiquen la clase o su reserva. Se mantiene la cobertura de permisos de cliente, aforo y borrado.
+- `GestorReservasTest` pasa de 19 a 24 tests con Room en memoria: usuarios o clases inexistentes y cancelación rechazada por usuario inexistente o administrador. Se comprueba que un administrador tampoco cancele una reserva propia insertada mediante DAO ni una de un cliente, y que las reservas se conserven. Siguen pasando los casos válidos, reservas ajenas, aforo, duplicados y límites temporales con hora de referencia fija.
+- Se ejecutaron `:app:assembleDebug`, `:app:testDebugUnitTest` y `:app:assembleDebugAndroidTest`, y se repitieron compilación y unitarios con `--rerun`: `BUILD SUCCESSFUL`, con 48 unitarios superados, sin fallos, errores ni omisiones.
+- El 20/10/2026 se instalaron los APK mediante `adb install -r --user 17` y se ejecutó `am instrument --user 17 -w -r com.example.gymmanager.test/androidx.test.runner.AndroidJUnitRunner`. Resultado: `OK (43 tests)`, en 10,861 segundos según el registro. Distribución: `GestorClasesTest` 13, `GestorReservasTest` 24, `MigracionCodigoQrTest` 5 y `ExampleInstrumentedTest` 1. No se utilizó `connectedDebugAndroidTest` ni se desinstaló la aplicación real.
+- Las pruebas de pantalla se realizaron con la cuenta de demostración en el usuario temporal `GymManagerTicket31` (17). Se comprobaron login, perfil, cambio de pestañas, recreación al girar, conservación del día elegido tras avanzar dos semanas y volver desde Perfil, y cierre de sesión con campos vacíos. No se afirma cobertura completa de interfaz ni una nueva revisión visual de todos los temas y dispositivos.
+
+### Incidencias y conservación de datos
+
+- ADB y Gradle encontraron restricciones de acceso a sus directorios de configuración y caché. Se utilizó ejecución autorizada con las herramientas instaladas y el JDK de Android Studio, sin modificar la configuración del proyecto. Al no haber emulador conectado, se arrancó el existente sin borrar datos ni cargar o guardar snapshots.
+- La primera comprobación de pantalla encontró el usuario temporal bloqueado. Se desbloqueó y se repitió. El verificador del cierre de sesión confundió las pistas de los campos vacíos con texto escrito; se corrigió el verificador local y la repetición completa pasó. Esos intentos iniciales no se contaron como pruebas superadas ni requirieron cambiar código de producción.
+- Los tests de gestores utilizan Room en memoria y los de migración su archivo de prueba. Las comprobaciones de pantalla utilizan el almacenamiento separado del usuario temporal; no escriben en la base real del usuario original.
+- Se compararon las huellas SHA-256 de `gymmanager.db`, `gymmanager.db-wal` y `gymmanager.db-shm` del usuario original registradas antes de las pruebas y después de retirar el usuario temporal. Las tres coincidieron exactamente. Los datos reales y los códigos QR persistidos se conservaron. Se restauró el usuario original y se retiró únicamente el usuario temporal creado para este ticket.
+- Los registros y herramientas auxiliares permanecen en `build/ticket31`, excluido por Git. No se publican bases de datos, copias de seguridad, secretos ni artefactos temporales.
+
+### Revisión y pruebas del cierre
+
+- Recibida la aprobación de la implementación y la autorización de publicación. Se han leído las instrucciones y la documentación y revisado los nueve archivos del diff y el índice vacío. Corresponden exclusivamente al Ticket 31; no se ha encontrado un problema bloqueante ni se ha modificado el código aprobado durante el cierre.
+- Tras `git fetch origin`, `HEAD` y `origin/main` coinciden en `3463d717838fb2aa63b1989e99302f2950552d4e`, sin commits pendientes en ninguna dirección.
+- Ejecutado `:app:assembleDebug :app:testDebugUnitTest`: `BUILD SUCCESSFUL` en 6 segundos, con tareas actualizadas. Ejecutado después `:app:assembleDebug :app:testDebugUnitTest --rerun`: `BUILD SUCCESSFUL` en 12 segundos, con la tarea de tests ejecutada de nuevo.
+- Los informes XML del cierre confirman 48 unitarios, sin fallos, errores ni omisiones: `ExampleUnitTest` 1, `CalendarioSemanalTest` 11, `CodigoQrTest` 9, `ValidacionesClaseTest` 24 y `SeguridadContrasenasTest` 3.
+- Los 43 instrumentados se ejecutaron durante el desarrollo de este ticket el 20/10/2026. No se repiten en el cierre porque solo se modifica documentación. Se ha revisado su registro final y la igualdad de los registros de huellas del desarrollo; no se presenta como una nueva comprobación del emulador. En este cierre no se instala, inicia, detiene ni borra la aplicación ni se realizan operaciones en sus datos.
+- La guía actualiza las explicaciones de formulario, gestores, validaciones, permisos, transacciones, Inicio del cliente y Perfil, así como los recuentos de pruebas y las preguntas de defensa. Se mantiene la distinción entre resultados actuales y antecedentes de otros tickets.
+- `git diff --check` correcto y 26 enlaces locales de la guía comprobados, todos existentes. La selección revisada contiene exclusivamente los once archivos previstos, sin bases de datos, secretos, backups ni archivos ajenos.
+- La publicación autorizada utiliza el mensaje `fix: refuerza validaciones y permisos`, con selección exclusiva de los nueve archivos aprobados y los dos documentos, y push normal a `origin/main`, sin force.
+
+### Pendientes y defensa
+
+- Quedan por automatizar los casos negativos de acceso en `InicioClienteActivity` y `PerfilFragment`. Las comprobaciones de existencia, rol y propiedad en los gestores sí tienen pruebas automatizadas. No se afirma que los tests de lógica sustituyan esos casos de pantalla.
+- Para la defensa: el formulario muestra el error en el campo; el gestor vuelve a comprobar la regla antes de escribir. Los dos reutilizan las mismas funciones de `ValidacionesClase`.
+- Un ID recibido no demuestra existencia, rol ni propiedad. Por eso el gestor consulta al usuario y, para cancelar, busca la reserva entre las de ese cliente antes de eliminar nada.
+- La transacción agrupa consulta, comprobaciones y escritura. Si una excepción sale del bloque, Room revierte sus escrituras. Un rechazo normal devuelve un mensaje antes de escribir, por lo que no modifica los datos.
+- `clienteValidado` es una comprobación temporal en memoria, no una sesión guardada. La Activity consulta en segundo plano y solo actualiza la interfaz si su ciclo de vida permite hacerlo. Se mantienen las comprobaciones propias de las secciones.

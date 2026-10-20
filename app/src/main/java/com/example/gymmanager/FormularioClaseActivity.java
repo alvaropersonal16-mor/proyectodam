@@ -143,7 +143,7 @@ public class FormularioClaseActivity extends AppCompatActivity {
         String nombre = campoNombre.getText().toString().trim();
         String fecha = campoFecha.getText().toString();
         String hora = campoHora.getText().toString();
-        if (nombre.isEmpty()) {
+        if (!ValidacionesClase.nombreValido(nombre)) {
             campoNombre.setError(getString(R.string.nombre_clase_obligatorio));
             campoNombre.requestFocus();
             return;

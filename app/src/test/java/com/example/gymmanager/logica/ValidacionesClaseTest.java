@@ -8,6 +8,20 @@ import static org.junit.Assert.assertTrue;
 public class ValidacionesClaseTest {
 
     @Test
+    public void rechazaNombreNuloVacioOSoloEspacios() {
+        assertFalse(ValidacionesClase.nombreValido(null));
+        assertFalse(ValidacionesClase.nombreValido(""));
+        assertFalse(ValidacionesClase.nombreValido("   "));
+        assertFalse(ValidacionesClase.nombreValido("\t\n"));
+    }
+
+    @Test
+    public void aceptaNombreConContenido() {
+        assertTrue(ValidacionesClase.nombreValido("Yoga"));
+        assertTrue(ValidacionesClase.nombreValido("  Pilates  "));
+    }
+
+    @Test
     public void rechazaFechaQueNoExiste() {
         assertFalse(ValidacionesClase.fechaValida("31/02/2026"));
     }
