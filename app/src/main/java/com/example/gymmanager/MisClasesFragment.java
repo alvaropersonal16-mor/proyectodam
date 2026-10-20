@@ -50,6 +50,8 @@ public class MisClasesFragment extends Fragment {
         idUsuario = ((InicioClienteActivity) requireActivity()).getIdUsuario();
         textoReservas = vista.findViewById(R.id.textoReservas);
         listaReservas = vista.findViewById(R.id.listaReservas);
+        vista.findViewById(R.id.botonVolverMisClases).setOnClickListener(v ->
+                ((InicioClienteActivity) requireActivity()).volverDeMisClases());
     }
 
     @Override

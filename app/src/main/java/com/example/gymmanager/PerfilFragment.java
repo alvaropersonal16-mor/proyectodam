@@ -42,6 +42,8 @@ public class PerfilFragment extends Fragment {
         textoEmail = vista.findViewById(R.id.textoEmailPerfil);
         Button botonCerrarSesion = vista.findViewById(R.id.botonCerrarSesion);
         botonCerrarSesion.setOnClickListener(v -> cerrarSesion());
+        vista.findViewById(R.id.botonMisClasesPerfil).setOnClickListener(v ->
+                ((InicioClienteActivity) requireActivity()).abrirMisClases());
     }
 
     @Override

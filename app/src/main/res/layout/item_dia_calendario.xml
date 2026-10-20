@@ -10,5 +10,5 @@
     android:focusable="true"
     android:gravity="center"
     android:minHeight="64dp"
-    android:textColor="@color/texto_secundario"
+    android:textColor="@color/cliente_secundario"
     android:textSize="14sp" />

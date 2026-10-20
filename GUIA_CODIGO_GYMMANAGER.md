@@ -1,6 +1,6 @@
 # Guía del código de GymManager
 
-Documento de estudio para el Proyecto Intermodular de DAM. Revisión: 20/10/2026, con el Ticket 31 incorporado.
+Documento de estudio para el Proyecto Intermodular de DAM. Revisión: 20/10/2026, con el Ticket 32 incorporado.
 
 Esta guía explica los archivos que existen en el repositorio. Los ejemplos de usuarios son hipotéticos; no se reproducen contraseñas, hashes, sales ni códigos QR personales. Para localizar el código, los enlaces son relativos a la raíz del proyecto.
 
@@ -10,7 +10,7 @@ GymManager es un prototipo Android que guarda sus datos en el dispositivo. El cl
 
 También hay un calendario semanal y un QR personal persistente. No hay aplicación web, servidor, sincronización entre móviles ni lector QR implementado.
 
-El recorrido más útil para estudiar es: `MainActivity` → `InicioClienteActivity` → `ClasesFragment` → `DetalleClaseActivity` → `GestorReservas` → `ReservaDao`. Después, seguir la cancelación desde `MisClasesFragment` y estudiar el administrador.
+El recorrido más útil para estudiar es: `MainActivity` → `InicioClienteActivity` → `InicioFragment`. Desde Inicio se puede pasar a `ClasesFragment` → `DetalleClaseActivity` → `GestorReservas` → `ReservaDao`. Después, abrir Mis clases desde Inicio o Perfil, seguir la cancelación en `MisClasesFragment` y estudiar el administrador.
 
 El proyecto separa responsabilidades de forma sencilla:
 
@@ -40,8 +40,9 @@ Las pantallas también realizan consultas sencillas directamente a los DAO. No s
 | `app/src/main/res/values/` | Textos, plurales, colores, dimensiones, estilos y tema. |
 | `app/src/main/res/values-night/` | Colores para modo oscuro. |
 | `app/src/main/res/drawable/` | Iconos vectoriales y fondo del día seleccionado. |
+| `app/src/main/res/color/` | Selector de colores de la navegación del cliente. |
 | `app/src/main/res/mipmap-anydpi/` y `mipmap-anydpi-v26/` | Iconos de la aplicación, incluidos los adaptativos. |
-| `app/src/main/res/menu/menu_cliente.xml` | Las cuatro opciones de navegación inferior. |
+| `app/src/main/res/menu/menu_cliente.xml` | Inicio, Clases, Mi QR y Perfil en la barra inferior. |
 | `app/src/main/res/xml/` | Reglas de copia de seguridad y extracción de datos de Android. |
 | `app/src/main/AndroidManifest.xml` | Registro de Activities, entrada principal, tema y opciones de aplicación. |
 | `app/src/main/keepRules/rules.keep` | Plantilla comentada de reglas R8; no contiene reglas propias activas. |
@@ -89,11 +90,12 @@ Todas las clases de esta tabla están en `app/src/main/java/com/example/gymmanag
 | Clase | Layout principal | Función |
 |---|---|---|
 | `MainActivity` | `activity_main.xml` | Login. |
-| `InicioClienteActivity` | `activity_inicio_cliente.xml` | Contenedor de las cuatro pestañas. |
+| `InicioClienteActivity` | `activity_inicio_cliente.xml` | Contenedor de las cuatro pestañas y de la sección auxiliar Mis clases. |
+| `InicioFragment` | `fragment_inicio.xml` | Saludo, próxima reserva y accesos rápidos. |
 | `ClasesFragment` | `fragment_clases.xml` | Calendario y clases del día. |
 | `MiQrFragment` | `fragment_mi_qr.xml` | QR del cliente. |
-| `MisClasesFragment` | `fragment_mis_clases.xml` | Reservas y cancelación. |
-| `PerfilFragment` | `fragment_perfil.xml` | Nombre, correo y cierre de sesión. |
+| `MisClasesFragment` | `fragment_mis_clases.xml` | Reservas, historial y cancelación; se abre desde Inicio o Perfil. |
+| `PerfilFragment` | `fragment_perfil.xml` | Nombre, correo, acceso a Mis clases y cierre de sesión. |
 | `DetalleClaseActivity` | `activity_detalle_clase.xml` | Datos de una clase y reserva. |
 | `InicioAdminActivity` | `activity_inicio_admin.xml` | Entrada a clases y clientes y cierre de sesión. |
 | `GestionClasesActivity` | `activity_gestion_clases.xml` | Listado y acciones sobre clases. |
@@ -133,6 +135,8 @@ En el manifiesto, solo `MainActivity` está exportada y tiene el filtro de arran
 `ScrollView` permite desplazar contenido; `LinearLayout` organiza elementos en fila o columna. `MaterialCardView` forma tarjetas. `dp` se usa para tamaños de interfaz y `sp` para texto. `tools:text` solo sirve para la vista previa y no carga datos en ejecución.
 
 `styles.xml` define `Texto.*`, `Boton.*` y `Tarjeta`. `themes.xml` aplica `Theme.Material3.DayNight.NoActionBar`, colores y transiciones de fundido. `values-night/colors.xml` cambia la paleta en modo oscuro. `strings.xml` reúne mensajes y plurales, aunque todavía quedan textos escritos directamente en Java o XML. `labelFor`, `contentDescription` y las descripciones de días aportan accesibilidad básica.
+
+El manifiesto aplica `Theme.GymManager.Cliente` a `InicioClienteActivity` y `DetalleClaseActivity`. Este tema utiliza azul, superficies claras u oscuras y tarjetas redondeadas; login y administrador conservan sus temas. `cabecera_cliente.xml` comparte la cabecera oscura con el nombre GymManager y el icono de mancuerna existente. `ic_inicio.xml` añade un icono vectorial sencillo. `color/navegacion_cliente.xml` distingue la opción seleccionada de la barra. `values/ids.xml` define el ID de la sección auxiliar Mis clases, que no necesita otra opción en el menú inferior. Son recursos locales; no hay imágenes externas ni dependencias nuevas.
 
 ## 4. MainActivity: login y navegación por roles
 
@@ -176,29 +180,47 @@ No hay registro de cuentas, recuperación de contraseña ni sesión persistente 
 
 Fuente: [InicioClienteActivity.java](app/src/main/java/com/example/gymmanager/InicioClienteActivity.java).
 
-**Responsabilidad:** mantener la barra inferior y alojar el Fragment elegido. Recibe `idUsuario` por `Intent` y rechaza valores no positivos. Utiliza `BottomNavigationView`, el gestor de Fragments, los cuatro Fragments del cliente y `UsuarioDao` para comprobar el acceso.
+**Responsabilidad:** mantener la barra inferior y alojar el Fragment elegido. Las cuatro pestañas principales son Inicio, Clases, Mi QR y Perfil. Mis clases utiliza un quinto Fragment como sección auxiliar. La Activity recibe `idUsuario` por `Intent` y rechaza valores no positivos. Utiliza `BottomNavigationView`, el gestor de Fragments y `UsuarioDao` para comprobar el acceso.
 
 En `onResume()` consulta Room en un ejecutor y comprueba que el usuario exista y sea cliente. Si no cumple los requisitos, muestra un aviso y cierra la Activity; si falla la consulta, también cierra. La primera sección se muestra después de esa comprobación. `clienteValidado` permite atender las selecciones de la barra solo tras validar al usuario; `onPause()` lo vuelve a poner a `false` y al regresar se consulta otra vez. Es un booleano en memoria, no una sesión persistente ni una autenticación nueva. Cada sección conserva sus propias comprobaciones, también al restaurarse tras un giro. `onDestroy()` cierra el ejecutor.
 
 `mostrarSeccion(int idPestana)` devuelve `void`: busca el Fragment por una etiqueta formada con el ID de la pestaña. Solo lo crea y añade a `contenedorSeccion` la primera vez; después oculta el anterior y muestra el elegido mediante `hide` y `show`. `setMaxLifecycle` limita las secciones ocultas a `STARTED` y permite que la visible llegue a `RESUMED`, donde refresca sus datos en `onResume()`. `commitNow()` aplica el cambio antes de atender otra selección. Pulsar de nuevo la pestaña actual no crea otro Fragment.
 
-`getIdUsuario()` no recibe parámetros y devuelve el `int` que necesitan las secciones. Inicialmente se selecciona Clases. `onSaveInstanceState(Bundle)` guarda `pestanaActual`; al girar, Android restaura los Fragments y la Activity recupera la pestaña por su ID y sus etiquetas. Conservar una instancia entre pestañas y guardar su estado para una recreación son mecanismos distintos.
+`getIdUsuario()` no recibe parámetros y devuelve el `int` que necesitan las secciones. Inicialmente se selecciona Inicio. `onSaveInstanceState(Bundle)` guarda `pestanaActual` y `origenMisClases`; al girar, Android restaura los Fragments y la Activity recupera la sección y su origen. Conservar una instancia entre pestañas y guardar su estado para una recreación son mecanismos distintos.
 
-**Ejemplo:** al elegir un miércoles y pasar por Mi QR, Mis clases o Perfil, volver a Clases recupera el mismo día y su semana. Las vistas de las pestañas visitadas permanecen en el contenedor, ocultas salvo la elegida. La barra inferior pertenece a la Activity y sigue visible.
+`seleccionarPestana(int)` permite que los accesos rápidos elijan Clases o Mi QR. `abrirMisClases()` recuerda si se abrió desde Inicio o Perfil y muestra `R.id.seccionMisClases`. La barra mantiene marcada esa opción de origen. `volverDeMisClases()` regresa a ella; lo usan el botón visible Volver y el callback de Atrás de Android. Este callback solo está activo dentro de Mis clases. Los accesos siguen dependiendo de `clienteValidado`.
 
-Las cuatro secciones usan un único `ScrollView` por pestaña, con ID propio para guardar el desplazamiento de la vista. Los márgenes y espacios de `values/dimens.xml` se reducen en `values-land/dimens.xml`. La Activity respeta las barras superior y laterales y el recorte de pantalla mediante insets; `BottomNavigationView` gestiona el espacio inferior del sistema. En horizontal puede ser necesario desplazar el contenido hasta alcanzar una acción o ver el QR entero.
+**Ejemplo:** al elegir un miércoles y pasar por Inicio, Mi QR o Perfil, volver a Clases recupera el mismo día y su semana. Abrir Mis clases desde Perfil y girar sigue permitiendo volver a Perfil. Las vistas visitadas permanecen en el contenedor, ocultas salvo la elegida. La barra inferior pertenece a la Activity y sigue visible.
+
+Las cuatro pestañas y Mis clases usan un único `ScrollView` por sección, con ID propio para guardar el desplazamiento. La cabecera compartida y la barra inferior quedan fuera de ese contenido desplazable. Los márgenes, espacios y altura de cabecera de `values/dimens.xml` se reducen en `values-land/dimens.xml`. La Activity respeta las barras superior y laterales y el recorte de pantalla mediante insets; `BottomNavigationView` gestiona el espacio inferior del sistema. En horizontal puede ser necesario desplazar el contenido hasta alcanzar una acción o ver el QR entero.
+
+### InicioFragment
+
+Fuente: [InicioFragment.java](app/src/main/java/com/example/gymmanager/InicioFragment.java).
+
+**Responsabilidad:** mostrar un resumen real del cliente, con saludo, próxima clase reservada y accesos a Mis clases, Clases y Mi QR. Usa `fragment_inicio.xml`, los DAO existentes y `ValidacionesClase`. Solo consulta datos; reservar y cancelar siguen en las pantallas y gestores existentes.
+
+- `onViewCreated(...)`: conecta los textos, el botón de detalle y los tres accesos rápidos con la Activity contenedora.
+- `cargarResumen()`: sin parámetros ni retorno; muestra el estado de carga y oculta la acción anterior mientras consulta Room en un ejecutor. Comprueba que el usuario exista y sea cliente, obtiene el nombre y busca su próxima clase. Publica el resultado en el hilo de interfaz solo si siguen disponibles la vista y la Activity. Si falla la consulta muestra un mensaje y mantiene oculta la acción.
+- `buscarProximaClase(GymManagerDatabase, int idUsuario, long ahoraMillis)`: devuelve una `Clase` o `null`. `ClaseDao.obtenerTodas()` ya ordena por año, mes, día y hora. El método recorre esa lista y devuelve la primera clase futura válida para la que `ReservaDao.existeReserva` confirma una reserva de ese usuario. Reutiliza `ValidacionesClase.admiteCambios` para el límite temporal. Una clase que ya empieza en ese instante tampoco se elige. No necesita otra tabla, consulta DAO nueva ni migración.
+- `mostrarProximaClase(Clase, int idUsuario)`: actualiza la tarjeta con nombre, fecha y hora. Si hay clase, VER CLASE abre el `DetalleClaseActivity` existente con ambos IDs. Si recibe `null`, muestra que no hay próximas reservas. Las reservas históricas siguen guardadas y accesibles en Mis clases.
+- `onResume()`: llama a `cargarResumen()`; `onDestroy()` cierra el ejecutor.
+
+**Cómo se actualiza al volver:** al regresar del detalle, Inicio vuelve a `RESUMED` y consulta Room otra vez. Al cambiar de sección, `setMaxLifecycle` también permite que solo la visible esté en `RESUMED`. Por eso, tras reservar en Clases o cancelar en Mis clases, volver a Inicio obtiene el resumen actualizado. El dato no se guarda por duplicado en otro sitio y no hay temporizador ni notificaciones.
+
+**Ejemplo:** si el cliente tiene reservas para dos días futuros, Inicio muestra la primera por fecha y hora. Si cancela esa reserva desde Mis clases, al volver aparece la siguiente. Si solo quedan clases pasadas, muestra el mensaje sin próximas reservas; el historial no se elimina. El saludo toma el nombre guardado, con un texto genérico si está vacío. No se muestran publicaciones, pagos ni datos ficticios.
 
 ### ClasesFragment
 
 Fuente: [ClasesFragment.java](app/src/main/java/com/example/gymmanager/ClasesFragment.java).
 
-**Responsabilidad:** mostrar saludo, semana y clases del día seleccionado. Utiliza `InicioClienteActivity`, `CalendarioSemanal`, `ValidacionesClase` y los tres DAO para usuario, clases y recuentos de reservas.
+**Responsabilidad:** mostrar semana y clases del día seleccionado. El saludo se muestra ahora en Inicio. Utiliza `InicioClienteActivity`, `CalendarioSemanal`, `ValidacionesClase` y los tres DAO para usuario, clases y recuentos de reservas.
 
 - `onCreate(Bundle)` y `onSaveInstanceState(Bundle)`: recuperan o guardan el día como milisegundos; devuelven `void`.
 - `cargarClases()`: sin parámetros ni retorno; valida que el usuario sea cliente, obtiene todas las clases y construye un `Map<Integer, Integer>` de plazas disponibles por ID. Conserva las filas ya cargadas mientras consulta Room para evitar vaciar la pantalla y perder innecesariamente el desplazamiento al volver. Después publica los datos actualizados en la interfaz.
 - `seleccionarDia(Calendar dia)`: recibe el día; devuelve `void`, actualiza calendario y filtra lo ya cargado sin repetir la lectura de Room.
 - `dibujarCalendario()`: sin parámetros; añade los siete días y sus eventos. Compara cada fecha con hoy mediante `CalendarioSemanal.mismoDia`. Hoy lleva borde, etiqueta y descripción accesible; `marcarComoSeleccionado(TextView)` aplica relleno y texto destacado al día elegido. Si hoy también está seleccionado, conserva borde y relleno. Se vuelve a dibujar en `onResume()`.
-- `mostrarClasesDelDia()`: filtra por fecha, infla las tarjetas y muestra plazas, Clase completa o Finalizada. VER CLASE abre el detalle con ambos IDs.
+- `mostrarClasesDelDia()`: filtra por fecha e infla tarjetas con nombre, fecha, hora, estado Programada o Finalizada y las plazas o Clase completa cuando corresponde. Si la fecha u hora son inválidas lo indica. VER CLASE abre el detalle con ambos IDs. Estas etiquetas reutilizan las comprobaciones existentes y no cambian las reglas de reserva.
 
 **Ejemplo:** seleccionar un miércoles muestra solo sus clases, ordenadas por hora. La flecha siguiente suma siete días y mantiene el miércoles. Un día pasado puede consultarse aunque no permita reservar.
 
@@ -207,6 +229,8 @@ Fuente: [ClasesFragment.java](app/src/main/java/com/example/gymmanager/ClasesFra
 Fuente: [MisClasesFragment.java](app/src/main/java/com/example/gymmanager/MisClasesFragment.java).
 
 **Responsabilidad:** mostrar las reservas del cliente y tramitar su cancelación. Utiliza `Usuario`, `Reserva`, `Clase`, sus DAO, `ValidacionesClase`, `GestorReservas` y `AlertDialog`.
+
+Se abre con el acceso directo de Inicio o con el botón de Perfil. Se conserva el mismo Fragment, sus reservas futuras, el historial y las cancelaciones. El botón Volver llama a la Activity para regresar al origen guardado; retirar su opción de la barra inferior no elimina su funcionalidad.
 
 - `cargarReservas()`: sin parámetros ni retorno; valida usuario cliente, obtiene sus reservas y consulta la clase de cada una. Dos listas mantienen las mismas posiciones para relacionar reserva y clase.
 - `mostrarReservas(List<Reserva>, List<Clase>)`: recibe esas listas, devuelve `void` y construye las filas. Omite clases que ya no estén disponibles y muestra el mensaje vacío si no queda ninguna fila.
@@ -232,6 +256,8 @@ El XML muestra el bitmap completo con `fitCenter`, ancho adaptable y altura de 2
 ### PerfilFragment
 
 Fuente: [PerfilFragment.java](app/src/main/java/com/example/gymmanager/PerfilFragment.java).
+
+El botón Mis clases llama a `InicioClienteActivity.abrirMisClases()`. Desde esa sección se puede volver a Perfil con el botón Volver o con Atrás de Android, también después de girar. Los datos personales y el cierre de sesión conservan su funcionamiento.
 
 **Responsabilidad:** mostrar nombre y email y permitir salir. Utiliza `InicioClienteActivity`, `UsuarioDao`, `Usuario` e `Intent`.
 
@@ -726,7 +752,7 @@ Se ejecutan en el ordenador con JUnit y no abren la base real. Estas son todas l
 | `logica/CodigoQrTest` | 9 | Formato, ausencia de datos personales en el contenido, 1000 códigos distintos, rechazos, decodificación, margen y colores y QR distintos. Incluye lectura de 300 códigos aleatorios con `PURE_BARCODE` y detector general con tres códigos fijos de prueba. |
 | `logica/ValidacionesClaseTest` | 24 | Nombre, fechas y horas, capacidad y límites temporales. Ejemplo: rechaza nombres nulos, vacíos o de espacios y acepta nombres con contenido. |
 | `seguridad/SeguridadContrasenasTest` | 3 | Compara PBKDF2 con Java, verifica aceptación/rechazo y sales diferentes. |
-| **Total** | **48** | Sin fallos, errores ni omisiones en el cierre del Ticket 31, el 20/10/2026. |
+| **Total** | **48** | Sin fallos, errores ni omisiones en el cierre del Ticket 32, el 20/10/2026. |
 
 Sus métodos `@Test` no reciben parámetros y devuelven `void`; una aserción fallida hace fallar el caso. Los ayudantes de calendario preparan fechas y clases de prueba. `CodigoQrTest.leerQr(int[], int)` recibe píxeles y tamaño y devuelve el texto decodificado; utiliza ZXing como lector de prueba, no como lector de la aplicación.
 
@@ -739,12 +765,15 @@ Necesitan un dispositivo o emulador y se ejecutan con `AndroidJUnit4`. Permiten 
 | Clase | Tests | Dependencias, preparación y ejemplo |
 |---|---:|---|
 | `ExampleInstrumentedTest` | 1 | `useAppContext` comprueba el paquete de la aplicación; no automatiza una navegación. |
+| `InicioFragmentTest` | 5 | Room en memoria y hora fija: resumen vacío, exclusión de historial y fechas u horas inválidas, orden entre fechas y años, reservas solo del cliente y actualización de la próxima clase tras cancelar. Comprueba también la conservación de datos descartados del resumen. |
 | `logica/GestorClasesTest` | 13 | Room en memoria y `GestorClases`: alta, edición, aforo, borrado, datos inválidos sin formulario, usuarios inexistentes y rol incorrecto. Comprueba que un rechazo conserve los datos y las reservas y que siga permitiéndose crear o editar clases pasadas. |
 | `logica/GestorReservasTest` | 24 | Room en memoria, gestor y referencia temporal fija: reserva correcta, duplicados, aforo, roles, clases comenzadas, cancelación propia o ajena, datos inválidos e historial. Añade usuarios o clases inexistentes y rechazo de cancelaciones por administradores, incluso si tienen una reserva propia. |
 | `datos/MigracionCodigoQrTest` | 5 | SQLite temporal y Room: migración, conservación de datos, esquema e índice, rechazo de duplicados, persistencia y reparación idempotente. |
-| **Total** | **43** | Superados durante el desarrollo del Ticket 31 el 20/10/2026. No repetidos en este cierre documental. |
+| **Total** | **48** | Superados durante el desarrollo del Ticket 32 el 20/10/2026. No repetidos en este cierre documental. |
 
 En los tests de gestores, `crearBaseDatos()` construye una base en memoria en cada caso y `cerrarBaseDatos()` la cierra; ambos devuelven `void`. Los ayudantes reciben los datos de prueba y devuelven los IDs insertados. Las variantes temporales del gestor evitan que los tests de clases futuras fallen solo porque pasa el tiempo.
+
+`InicioFragmentTest` también crea y cierra Room en memoria en cada caso. Llama a `InicioFragment.buscarProximaClase` con un instante fijo y comprueba qué clase devuelve; no pulsa los controles de la pantalla ni abre la base real. Las pruebas de navegación y aspecto se documentan por separado en el diario.
 
 En `MigracionCodigoQrTest`, `crearBaseDatosVersion1()` reproduce el esquema anterior y datos de prueba; `abrirConMigracion()` devuelve una base Room configurada sobre `migracion_prueba.db`. `limpiar()` cierra y elimina exclusivamente esa base de prueba. Se comprueban datos y versión después de migrar. No se abre `gymmanager.db`.
 
@@ -807,7 +836,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 `-r` solicita conservar los datos de la aplicación durante la actualización, siempre que firma y paquete sean compatibles. Si la instalación se rechaza, hay que analizar el motivo; no desinstalar como solución automática. Estos comandos se explican como instrucciones de uso y no se han ejecutado durante este cierre.
 
-Los instrumentados requieren preparar también el APK de pruebas. En el desarrollo del Ticket 31, el 20/10/2026, se utilizaron `adb install -r --user 17` y `am instrument --user 17` con el usuario temporal `GymManagerTicket31` y su almacenamiento separado. Los 43 tests pasaron. No se han repetido ni se ha utilizado `connectedDebugAndroidTest` en este cierre, que solo modifica documentación.
+Los instrumentados requieren preparar también el APK de pruebas. En el desarrollo del Ticket 32, el 20/10/2026, se utilizaron `adb install -r --user 18` y `am instrument --user 18` con el usuario temporal `GymManagerTicket32` y su almacenamiento separado. Los 48 tests pasaron. No se han repetido ni se ha utilizado `connectedDebugAndroidTest` en este cierre, que solo modifica documentación.
 
 ### Comprobaciones de Git
 
@@ -829,18 +858,20 @@ Estas observaciones describen el código revisado y los pendientes del diario; n
 | Edición de clases | Formulario y gestor reutilizan las reglas de nombre, fecha, hora y capacidad; el gestor comprueba además capacidad respecto a inscritos. No hay prohibición de crear o editar clases con fecha pasada ni de cambiar su fecha con reservas existentes. |
 | QR | Generación y visualización disponibles, sin lector, regeneración ni revocación. Escaneo con cámara física pendiente. Un QR estático se puede copiar y no demuestra quién lo presenta. |
 | Detector ZXing | El fallo intermitente de desarrollo se aisló en el test; `PURE_BARCODE` no comprueba todas las situaciones de una cámara. No se debe prometer lectura física universal. |
-| Orientación | Las seis pantallas del administrador y las cuatro pestañas del cliente se comprobaron en vertical y horizontal, en claro y oscuro. En el cliente, el contenido se desplaza para alcanzar botones y mostrar el QR completo cuando hay poco espacio. No se han probado todos los dispositivos ni tamaños de letra. |
+| Orientación | Las pantallas del administrador se revisaron en el Ticket 28. En el Ticket 32 se comprobaron Inicio, Clases, Mi QR, Perfil, Mis clases y detalle en vertical y horizontal, en claro y oscuro. En el cliente, el contenido se desplaza para alcanzar botones y mostrar el QR completo cuando hay poco espacio. No se han probado todos los dispositivos ni tamaños de letra. |
 | Calendario | Conserva día y semana entre pestañas, al girar y al volver del detalle. Distingue hoy con borde y etiqueta y la selección con relleno. La marca de hoy se recalcula al volver a mostrar Clases; no hay temporizador. |
 | Volumen de datos | Se cargan listas completas y se consultan recuentos o clases en bucles; las listas inflan todas sus filas. Adecuado al prototipo; para muchos datos habría que revisar consultas y presentación. |
 | Interfaz y accesibilidad | Hay estilos, tema oscuro y descripciones básicas. Quedan textos sin extraer a recursos y pruebas más completas de teclado, accesibilidad y tamaños de pantalla. |
 | Datos y copias | Room no cifra la base. El manifiesto permite backup y los XML de backup/extracción son plantillas sin exclusiones propias activas; no se debe afirmar que la base está excluida de las copias del sistema. |
-| Pruebas | Las 91 pruebas entre unitarias e instrumentadas no cubren todos los flujos de interfaz ni todas las condiciones simultáneas posibles. Quedan por automatizar los casos negativos de acceso en Inicio del cliente y Perfil. |
+| Pruebas | Las 96 pruebas entre unitarias e instrumentadas no cubren todos los flujos de interfaz ni todas las condiciones simultáneas posibles. Quedan por automatizar los casos negativos de acceso en Inicio del cliente y Perfil. |
 
 El Ticket 28 mejora la presentación del administrador y añade su cierre de sesión. Mantiene la arquitectura, el esquema Room y las reglas de reservas y de gestión de clases.
 
 El Ticket 29 conserva el estado del calendario al navegar y mejora la presentación de las cuatro pestañas del cliente. Reutiliza los Fragments existentes y mantiene Room, las reglas de reservas y el contenido y generación del QR. Los 31 instrumentados y las comprobaciones visuales se ejecutaron durante su desarrollo; el cierre solo actualiza documentación y repite compilación y unitarios.
 
 El Ticket 31 refuerza la validación en el gestor y los permisos existentes, sin cambiar esquema, migraciones, QR, calendario, diseño ni reglas funcionales. Se han superado 48 unitarios en su cierre y 43 instrumentados durante su desarrollo el 20/10/2026. Las huellas de los tres archivos de la base real coincidieron antes y después de las pruebas del desarrollo; el cierre documental no realiza operaciones en el emulador.
+
+El Ticket 32 renueva la presentación del cliente y organiza la barra en Inicio, Clases, Mi QR y Perfil. Inicio consulta la próxima reserva de Room y Mis clases sigue accesible desde Inicio y Perfil, con historial y cancelaciones. Conserva reglas, permisos, esquema, migraciones, estado del calendario y generación e identificador QR. El 20/10/2026 se superaron 48 unitarios y 48 instrumentados durante el desarrollo. En el cierre se repitieron compilación y unitarios, con 48 superados; solo se modificó documentación. Las huellas guardadas del desarrollo confirman la conservación de la base original; el cierre no realiza operaciones en el emulador. No se implementan notificaciones ni se comienza el Ticket 33.
 
 ## 17. Quince preguntas posibles del profesor y respuestas
 
@@ -887,7 +918,7 @@ El Ticket 31 refuerza la validación en el gestor y los permisos existentes, sin
     Para que las consultas de Room y el cálculo de contraseñas no bloqueen la interfaz. `ExecutorService` ejecuta el trabajo y `runOnUiThread` actualiza las vistas. Los gestores no crean sus propios hilos.
 
 15. **¿Qué has probado y qué mejorarías después?**
-    Hay 48 tests unitarios y 43 instrumentados; estos últimos se ejecutaron durante el desarrollo del Ticket 31 el 20/10/2026. Se prueban validaciones, permisos, reglas, fechas, QR, contraseñas y migración con datos aislados. Administrador y cliente se han comprobado en claro, oscuro y ambas orientaciones durante los tickets de interfaz. El calendario conserva la selección al navegar y girar. Mejoraría las pruebas con cámara física, la accesibilidad, la gestión de sesión y la automatización de accesos rechazados en Inicio del cliente y Perfil. Los tests no sustituyen todas las pruebas manuales.
+    Hay 48 tests unitarios y 48 instrumentados; estos últimos se ejecutaron durante el desarrollo del Ticket 32 el 20/10/2026. Se prueban validaciones, permisos, reglas, fechas, próxima reserva, QR, contraseñas y migración con datos aislados. Administrador y cliente se han comprobado en claro, oscuro y ambas orientaciones durante los tickets de interfaz. El calendario conserva la selección al navegar y girar. Mejoraría las pruebas con cámara física, la accesibilidad, la gestión de sesión y la automatización de accesos rechazados en Inicio del cliente y Perfil. Los tests no sustituyen todas las pruebas manuales.
 
 ## 18. Guion de cinco minutos para presentar GymManager
 
@@ -899,7 +930,7 @@ Los intervalos suman cinco minutos. Ensayar el texto con las pausas para enseña
 
 ### 0:35–1:25 — Login y recorrido del cliente
 
-«En el inicio de sesión compruebo que los campos no estén vacíos, busco al usuario y verifico su contraseña. Después consulto su rol y abro la pantalla correspondiente. El cliente tiene una Activity que contiene cuatro pestañas: Mi QR, Clases, Mis clases y Perfil. La barra inferior permanece visible porque pertenece a esa Activity. En Clases puede elegir un día del calendario y abrir el detalle de una actividad. En Mis clases consulta sus reservas; en Perfil ve sus datos y puede cerrar sesión.»
+«En el login compruebo los campos, busco al usuario y verifico su contraseña y rol. El cliente tiene una Activity con cuatro pestañas: Inicio, Clases, Mi QR y Perfil. Inicio saluda al usuario y consulta su próxima reserva de Room; al regresar vuelve a cargarla. La barra pertenece a la Activity y permanece visible. En Clases se elige un día y se abre el detalle. Mis clases se abre desde Inicio o Perfil y conserva reservas, historial y cancelaciones. Perfil muestra los datos y permite cerrar sesión.»
 
 Mostrar brevemente las pestañas y una clase futura de prueba.
 
@@ -921,4 +952,4 @@ Mostrar una reserva histórica de prueba y el método del gestor.
 
 ### 4:00–5:00 — Pruebas, decisiones y pendientes
 
-«He separado pruebas unitarias, que se ejecutan en el ordenador, de pruebas instrumentadas, que utilizan Android. Hay 48 unitarias y 43 instrumentadas superadas; estas últimas se ejecutaron durante el desarrollo del Ticket 31. Cubren validaciones, permisos, calendario, QR, contraseñas, reservas, clases y migración. Los tests de gestores utilizan Room en memoria y los de migración una base temporal propia. Registro las pruebas y sus pendientes en el diario. Las comprobaciones de interfaz incluyen ambos temas y orientaciones durante los tickets correspondientes; el calendario conserva la selección al navegar y girar. Quedan el escaneo físico, más pruebas de accesibilidad y automatizar los accesos rechazados en Inicio del cliente y Perfil. El QR es estático y se puede copiar. He priorizado código sencillo que pueda explicar y mantener.»
+«He separado pruebas unitarias, que se ejecutan en el ordenador, de pruebas instrumentadas, que utilizan Android. Hay 48 unitarias y 48 instrumentadas superadas; estas últimas se ejecutaron durante el desarrollo del Ticket 32. Cubren validaciones, permisos, calendario, próxima reserva, QR, contraseñas, reservas, clases y migración. Los tests de gestores y del resumen utilizan Room en memoria y los de migración una base temporal propia. Registro las pruebas y sus pendientes en el diario. Se comprobó el cliente en ambos temas y orientaciones; el calendario conserva la selección al navegar y girar. Quedan el escaneo físico, más pruebas de accesibilidad y automatizar los accesos rechazados en Inicio del cliente y Perfil. El QR es estático y se puede copiar. He priorizado código sencillo que pueda explicar y mantener.»

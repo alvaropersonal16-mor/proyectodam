@@ -15,6 +15,24 @@
 
     <style name="Theme.GymManager" parent="Base.Theme.GymManager" />
 
+    <!-- Tema limitado a las dos Activities del cliente. -->
+    <style name="Theme.GymManager.Cliente" parent="Theme.GymManager">
+        <item name="colorPrimary">@color/cliente_azul</item>
+        <item name="colorOnPrimary">@color/cliente_sobre_azul</item>
+        <item name="colorPrimaryContainer">@color/cliente_azul_suave</item>
+        <item name="colorOnPrimaryContainer">@color/cliente_sobre_azul_suave</item>
+        <item name="colorSecondary">@color/cliente_azul</item>
+        <item name="colorSecondaryContainer">@color/cliente_azul_suave</item>
+        <item name="colorOnSecondaryContainer">@color/cliente_sobre_azul_suave</item>
+        <item name="colorSurface">@color/cliente_tarjeta</item>
+        <item name="colorOnSurface">@color/cliente_texto</item>
+        <item name="colorOnSurfaceVariant">@color/cliente_secundario</item>
+        <item name="colorOutline">@color/cliente_borde</item>
+        <item name="android:colorBackground">@color/cliente_fondo</item>
+        <item name="android:textColorPrimary">@color/cliente_texto</item>
+        <item name="android:textColorSecondary">@color/cliente_secundario</item>
+    </style>
+
     <!-- Transición de fundido entre pantallas con animaciones incluidas en Android. -->
     <style name="AnimacionPantallas" parent="@android:style/Animation.Activity">
         <item name="android:activityOpenEnterAnimation">@android:anim/fade_in</item>

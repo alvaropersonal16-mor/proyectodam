@@ -3,15 +3,15 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_selected="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/color_primario_contenedor" />
-            <stroke android:width="2dp" android:color="@color/color_primario" />
+            <solid android:color="@color/cliente_azul_suave" />
+            <stroke android:width="2dp" android:color="@color/cliente_azul" />
             <corners android:radius="@dimen/espacio_medio" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@android:color/transparent" />
-            <stroke android:width="2dp" android:color="@color/color_primario" />
+            <stroke android:width="2dp" android:color="@color/cliente_azul" />
             <corners android:radius="@dimen/espacio_medio" />
         </shape>
     </item>

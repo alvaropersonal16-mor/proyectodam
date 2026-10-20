@@ -7,19 +7,27 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/cliente_cabecera"
     android:orientation="vertical"
     tools:context=".InicioClienteActivity">
+
+    <include layout="@layout/cabecera_cliente" />
 
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/contenedorSeccion"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_weight="1"
+        android:background="@color/cliente_fondo" />
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/barraNavegacionCliente"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@color/cliente_tarjeta"
+        app:itemActiveIndicatorStyle="@style/IndicadorCliente"
+        app:itemIconTint="@color/navegacion_cliente"
+        app:itemTextColor="@color/navegacion_cliente"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/menu_cliente" />
 

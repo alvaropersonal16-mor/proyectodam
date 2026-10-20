@@ -3,4 +3,5 @@
     <dimen name="margen_contenido_cliente">16dp</dimen>
     <dimen name="espacio_seccion_cliente">8dp</dimen>
     <dimen name="tamano_qr_cliente">160dp</dimen>
+    <dimen name="padding_cabecera_cliente">6dp</dimen>
 </resources>

@@ -1512,3 +1512,63 @@ Tiempo aproximado: no registrado por separado; no se añade una estimación sin 
 - Un ID recibido no demuestra existencia, rol ni propiedad. Por eso el gestor consulta al usuario y, para cancelar, busca la reserva entre las de ese cliente antes de eliminar nada.
 - La transacción agrupa consulta, comprobaciones y escritura. Si una excepción sale del bloque, Room revierte sus escrituras. Un rechazo normal devuelve un mensaje antes de escribir, por lo que no modifica los datos.
 - `clienteValidado` es una comprobación temporal en memoria, no una sesión guardada. La Activity consulta en segundo plano y solo actualiza la interfaz si su ciclo de vida permite hacerlo. Se mantienen las comprobaciones propias de las secciones.
+
+## Ticket 32 — Rediseño visual del cliente
+
+Fecha del desarrollo, las pruebas y el cierre: 20/10/2026.
+Tiempo aproximado: no registrado por separado; no se añade una estimación sin datos.
+
+### Implementación aprobada
+
+- La barra inferior de `InicioClienteActivity` presenta Inicio, Clases, Mi QR y Perfil. Inicio es la sección inicial. Se reutiliza la navegación con Fragments, etiquetas, `hide`/`show` y `setMaxLifecycle`; las secciones ocultas permanecen como máximo en `STARTED` y la visible puede llegar a `RESUMED`.
+- `InicioFragment` muestra el saludo con el nombre del cliente y una tarjeta con su próxima clase reservada o un mensaje si no tiene próximas reservas. Incluye accesos directos a Mis clases, Clases y Mi QR. VER CLASE reutiliza el detalle existente con los identificadores del usuario y de la clase. No hay publicaciones, tienda, pagos ni datos ficticios en el resumen.
+- `buscarProximaClase` recorre las clases ordenadas por fecha y hora que ya devuelve `ClaseDao.obtenerTodas()`. Reutiliza `ValidacionesClase.admiteCambios` y `ReservaDao.existeReserva` para elegir la primera clase futura válida reservada por ese cliente. Solo lee datos; no añade consultas DAO, tablas, migraciones ni reglas de negocio. Las reservas históricas o con fechas inválidas se descartan del resumen, pero se conservan en la base.
+- Inicio consulta Room en un ejecutor desde `onResume()`, comprueba existencia y rol cliente y publica los datos en el hilo de interfaz. Al regresar del detalle o volver desde otra sección consulta de nuevo; así refleja reservas y cancelaciones. Durante la consulta se oculta la acción de la tarjeta anterior. No se añade temporizador, sesión persistente ni autenticación nueva.
+- Mis clases sigue utilizando `MisClasesFragment`, con reservas futuras, historial y cancelación existentes. Se abre desde Inicio o Perfil como sección auxiliar. La Activity recuerda el origen y conserva su marca en la barra; el botón Volver y Atrás de Android regresan a él, también después de girar. Se guardan `pestanaActual` y `origenMisClases` en el estado de Android.
+- Clases conserva calendario semanal, selección de fecha y restauración al girar. El saludo pasa a Inicio; las tarjetas muestran nombre, fecha, hora, plazas y estado con las comprobaciones ya existentes. No cambia la reserva, cancelación ni consulta del detalle.
+- Se añade el tema local `Theme.GymManager.Cliente` en el manifiesto para el contenedor del cliente y el detalle: azul, negro, blanco y grises, paletas clara y oscura, cabecera GymManager compartida, tarjetas redondeadas y barra inferior con indicador. Se reutilizan componentes Material e iconos existentes y se añade un vector sencillo para Inicio. Los recursos de horizontal compactan espacios y cabecera. No se añaden dependencias ni imágenes externas.
+- Mi QR solo cambia de presentación. No se modifican `MiQrFragment`, `CodigoQr`, la generación ni el identificador persistente. Perfil conserva sus datos personales y cierre de sesión y añade el acceso a Mis clases. Permanecen las reglas, permisos, entidades, DAO, esquema y versión 2 de Room y su migración. No se comienza el Ticket 33 ni se implementan notificaciones.
+
+### Archivos incluidos
+
+- Los siete nuevos son `app/src/androidTest/java/com/example/gymmanager/InicioFragmentTest.java`, `app/src/main/java/com/example/gymmanager/InicioFragment.java`, `app/src/main/res/color/navegacion_cliente.xml`, `app/src/main/res/drawable/ic_inicio.xml`, `app/src/main/res/layout/cabecera_cliente.xml`, `app/src/main/res/layout/fragment_inicio.xml` y `app/src/main/res/values/ids.xml`.
+- Java modificado, en `app/src/main/java/com/example/gymmanager/`: `ClasesFragment.java`, `InicioClienteActivity.java`, `MisClasesFragment.java` y `PerfilFragment.java`.
+- Configuración: `app/src/main/AndroidManifest.xml`, únicamente para el tema de las dos Activities del cliente.
+- Layouts modificados, en `app/src/main/res/layout/`: `activity_detalle_clase.xml`, `activity_inicio_cliente.xml`, `fragment_clases.xml`, `fragment_mi_qr.xml`, `fragment_mis_clases.xml`, `fragment_perfil.xml`, `item_clase_cliente.xml`, `item_dia_calendario.xml` e `item_reserva.xml`.
+- Otros recursos modificados, en `app/src/main/res/`: `drawable/fondo_dia_actual.xml`, `drawable/fondo_dia_seleccionado.xml`, `menu/menu_cliente.xml`, `values-land/dimens.xml`, `values-night/colors.xml`, `values/colors.xml`, `values/dimens.xml`, `values/strings.xml`, `values/styles.xml` y `values/themes.xml`.
+- Son 31 archivos aprobados: 24 modificados y 7 nuevos. El cierre solo modifica este diario y `GUIA_CODIGO_GYMMANAGER.md`: 33 archivos en total. No se incluyen capturas, registros de prueba, archivos generados, bases, copias de seguridad ni secretos.
+
+### Pruebas realizadas durante el desarrollo
+
+- Se ejecutaron `:app:assembleDebug`, `:app:testDebugUnitTest` y `:app:assembleDebugAndroidTest`, con `BUILD SUCCESSFUL` y 48 unitarios superados, sin fallos, errores ni omisiones.
+- Se instalaron aplicación y APK de pruebas mediante `adb install -r --user 18` y se ejecutó `am instrument --user 18 -w -r com.example.gymmanager.test/androidx.test.runner.AndroidJUnitRunner`. Resultado final: `OK (48 tests)`, en 10,53 segundos según el registro. Distribución: `InicioFragmentTest` 5, `GestorClasesTest` 13, `GestorReservasTest` 24, `MigracionCodigoQrTest` 5 y `ExampleInstrumentedTest` 1. No se utilizó `connectedDebugAndroidTest` ni se desinstaló la aplicación real.
+- Los cinco casos nuevos de `InicioFragmentTest` utilizan Room en memoria y una hora fija: resumen sin reservas; exclusión de historial, inicio exacto y fechas u horas inválidas sin borrar sus registros; orden cronológico entre fechas y años; reservas solo del cliente consultado; y elección de la siguiente clase al cancelar la primera. Prueban el método de búsqueda, no automatizan toda la pantalla.
+- Las comprobaciones de interfaz con escritura se realizaron en el usuario Android temporal `GymManagerTicket32` (18), con almacenamiento separado. Se prepararon clases y reservas de prueba únicamente allí. Los tests de gestores y del resumen usan Room en memoria y los de migración su propia base de prueba.
+- Se verificaron saludo, estado sin próximas reservas, reserva desde el calendario, próxima clase correcta en Inicio, apertura del detalle y regreso. Se comprobó Mis clases desde Inicio y Perfil y la vuelta al origen con el botón y con Atrás, incluso tras recrear la Activity.
+- En la cancelación, Volver en el diálogo conservó la reserva; confirmar eliminó la reserva futura y actualizó Inicio al regresar. El historial siguió visible sin ofrecer cancelar. Una reserva realizada de nuevo apareció otra vez en el resumen.
+- El día seleccionado del calendario se conservó al visitar otras secciones, abrir el detalle y girar, con Clases visible u oculta. Se revisaron Inicio, Clases, Mis clases, detalle, Mi QR y Perfil en claro y oscuro, vertical y horizontal, desplazando hasta las acciones cuando era necesario.
+- Se decodificó el QR completo con ZXing en las cuatro combinaciones de tema y orientación; el detector general funcionó y las huellas del contenido coincidieron. Tras cerrar e iniciar sesión se obtuvo el mismo contenido. El cierre de sesión dejó los campos vacíos y retiró el inicio anterior de la pila de navegación. No se publican capturas ni códigos personales.
+
+### Incidencias y conservación de datos
+
+- Gradle y ADB utilizaron las herramientas instaladas con ejecución autorizada fuera del entorno restringido, sin cambiar la configuración del proyecto. En el usuario temporal se desactivó la escritura con lápiz de Gboard y se ajustó el tiempo de apagado para permitir las comprobaciones; no se modificaron esos ajustes del usuario original.
+- Algunos intentos de la herramienta de prueba encontraron la pantalla bloqueada, una transición de giro sin terminar o el QR parcialmente desplazado. Se desbloqueó, se esperó a que la pestaña estuviera visible y se ajustaron los gestos de desplazamiento antes de repetir. También se corrigió un error de sintaxis de la herramienta local. Esos intentos no se contabilizaron como resultados superados ni requirieron modificar el código de la aplicación.
+- Las huellas SHA-256 de `gymmanager.db`, `gymmanager.db-wal` y `gymmanager.db-shm` del usuario original coincidieron exactamente antes de las pruebas y después de retirar el usuario temporal. Se conservaron datos reales y códigos QR persistentes. Se volvió al usuario original, se restauraron tema y orientación y se retiró únicamente el usuario temporal creado para este ticket.
+- Las herramientas, capturas y registros permanecen en `build/ticket32`, excluido por Git. No se publican datos del emulador ni artefactos de prueba.
+
+### Revisión y pruebas del cierre
+
+- Recibidas la aprobación del Ticket 32 y la autorización para publicar. Se han leído `AGENTS.md`, este diario y la guía y revisado los 31 archivos de implementación y pruebas, incluidos los siete nuevos. Todos corresponden al ticket y solo contienen fuentes Java y recursos XML. No se modifica el código aprobado durante el cierre.
+- Tras `git fetch origin`, `HEAD` y `origin/main` coincidían en `a3c77c120b0bfb08a52dee3222fbc7375ebf8396`, en `main`, sin commits pendientes en ninguna dirección.
+- Ejecutado con el Wrapper y el JDK de Android Studio `:app:assembleDebug :app:testDebugUnitTest --rerun`: `BUILD SUCCESSFUL` en 13 segundos. El APK estaba actualizado y la tarea de tests se ejecutó de nuevo. Los informes XML confirman 48 unitarios, sin fallos, errores ni omisiones: `ExampleUnitTest` 1, `CalendarioSemanalTest` 11, `CodigoQrTest` 9, `ValidacionesClaseTest` 24 y `SeguridadContrasenasTest` 3.
+- Los 48 instrumentados y las comprobaciones funcionales y visuales corresponden al desarrollo del Ticket 32 del 20/10/2026. No se repiten porque el cierre solo cambia documentación. Se revisaron su registro final y la igualdad de las huellas guardadas del desarrollo; no se presenta como una comprobación nueva de datos. En este cierre no se realizan operaciones en el emulador ni se instala, inicia o borra la aplicación.
+- La guía explica Inicio, la búsqueda de la próxima reserva, el refresco al regresar, las cuatro pestañas, el acceso y regreso de Mis clases, los recursos visuales y las pruebas. Conserva las explicaciones de reglas y permisos y los resultados históricos de otros tickets.
+- `git diff --check` correcto y 27 enlaces locales de la guía comprobados, todos existentes. La selección coincide exactamente con los 33 archivos previstos. Los registros, capturas y huellas del desarrollo están excluidos por Git; no se incluyen archivos ajenos.
+- La publicación autorizada utiliza el mensaje `feat: moderniza interfaz y navegacion del cliente`, con selección exclusiva de los 31 archivos aprobados y los dos documentos, y push normal a `origin/main`, sin force.
+
+### Pendientes y defensa
+
+- No se ha probado el escaneo con cámara física ni todos los dispositivos, tamaños de letra o servicios de accesibilidad. La lectura de capturas con ZXing no sustituye esas pruebas. Siguen pendientes de automatizar los accesos rechazados de Inicio del cliente y Perfil; las pruebas de permisos de los gestores sí están automatizadas.
+- Para explicar Inicio: Room entrega clases ordenadas; se elige la primera futura con una reserva del cliente. El resumen lee datos reales y se consulta otra vez al volver; no guarda otra copia de la reserva ni elimina el historial.
+- Para explicar la navegación: las cuatro pestañas comparten una Activity. Mis clases es una sección auxiliar que recuerda su origen. Reutilizar un Fragment al cambiar de sección y restaurar su estado tras un giro son mecanismos distintos. El calendario conserva su fecha y semana.
+- El tema del cliente y los XML cambian la presentación, mientras los gestores y DAO mantienen las reglas. Ajustar el contenedor del QR no cambia el texto persistido ni cómo se genera.

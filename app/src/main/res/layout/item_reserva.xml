@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/Tarjeta"
+    style="@style/Tarjeta.Cliente"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="16dp">
@@ -18,7 +18,7 @@
 
         <TextView
             android:id="@+id/textoClaseReservada"
-            style="@style/Texto.Secundario"
+            style="@style/Texto.ClienteSecundario"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp" />
@@ -30,7 +30,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/clase_finalizada"
-            android:textColor="@color/texto_secundario"
+            android:textColor="@color/cliente_secundario"
             android:visibility="gone" />
 
         <Button

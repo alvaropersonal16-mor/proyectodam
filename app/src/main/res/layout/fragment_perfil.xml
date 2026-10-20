@@ -14,18 +14,18 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            style="@style/Texto.Marca"
-            android:text="@string/titulo_gymmanager" />
+            style="@style/Texto.ClienteTitulo"
+            android:text="@string/pestana_perfil" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/espacio_seccion_cliente"
-            android:text="@string/pestana_perfil"
-            style="@style/Texto.TituloPantalla" />
+            android:layout_marginTop="8dp"
+            android:text="@string/perfil_subtitulo"
+            style="@style/Texto.ClienteSecundario" />
 
         <com.google.android.material.card.MaterialCardView
-            style="@style/Tarjeta"
+            style="@style/Tarjeta.Cliente"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/espacio_seccion_cliente">
@@ -46,11 +46,21 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    style="@style/Texto.Secundario" />
+                    style="@style/Texto.ClienteSecundario" />
 
             </LinearLayout>
 
         </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.button.MaterialButton
+            xmlns:app="http://schemas.android.com/apk/res-auto"
+            android:id="@+id/botonMisClasesPerfil"
+            style="@style/Boton.ClienteAcceso"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/espacio_seccion_cliente"
+            android:text="@string/acceso_mis_clases"
+            app:icon="@drawable/ic_mis_clases" />
 
         <Button
             android:id="@+id/botonCerrarSesion"

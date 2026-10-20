@@ -129,4 +129,22 @@
     <string name="clase_actualizada">Clase actualizada correctamente</string>
     <string name="error_cargar_formulario_clase">No se han podido cargar los datos del formulario</string>
     <string name="error_guardar_clase">No se ha podido guardar la clase. Inténtalo de nuevo.</string>
+    <string name="pestana_inicio">Inicio</string>
+    <string name="area_cliente">ÁREA CLIENTE</string>
+    <string name="inicio_subtitulo">Tu entrenamiento, en un vistazo.</string>
+    <string name="proxima_clase_titulo">TU PRÓXIMA CLASE</string>
+    <string name="cargando_resumen_inicio">Consultando tus reservas…</string>
+    <string name="error_cargar_resumen_inicio">No se ha podido cargar tu próxima clase</string>
+    <string name="sin_proxima_clase">Sin próximas clases</string>
+    <string name="sin_proxima_clase_explicacion">Consulta el calendario y reserva tu próxima clase. Tus reservas anteriores siguen en Mis clases.</string>
+    <string name="proxima_clase_datos">%1$s · %2$s\nReserva confirmada</string>
+    <string name="ver_proxima_clase">Ver clase reservada</string>
+    <string name="accesos_rapidos">Accesos rápidos</string>
+    <string name="acceso_mis_clases">Mis clases · Reservas e historial</string>
+    <string name="acceso_clases">Explorar clases</string>
+    <string name="acceso_qr">Mostrar mi QR</string>
+    <string name="clases_subtitulo">Elige un día y encuentra tu próxima clase.</string>
+    <string name="mis_clases_subtitulo">Tus reservas, historial y cancelaciones.</string>
+    <string name="perfil_subtitulo">Tu información personal y tus reservas.</string>
+    <string name="qr_subtitulo">Tu código personal, siempre a mano.</string>
 </resources>

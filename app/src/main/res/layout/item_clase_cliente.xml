@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/Tarjeta"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Tarjeta.Cliente"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="16dp">
@@ -10,22 +11,36 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/textoNombreClaseCliente"
-            style="@style/Texto.TituloTarjeta"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:src="@drawable/ic_marca"
+                app:tint="@color/cliente_azul"
+                android:importantForAccessibility="no" />
+            <TextView
+                android:id="@+id/textoNombreClaseCliente"
+                style="@style/Texto.TituloTarjeta"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="12dp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/textoDatosClaseCliente"
-            style="@style/Texto.Secundario"
+            style="@style/Texto.ClienteSecundario"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" />
+            android:layout_marginTop="12dp" />
 
         <TextView
             android:id="@+id/textoPlazasClaseCliente"
-            style="@style/Texto.Estado.Exito"
+            style="@style/Texto.ClienteEstado"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp" />
@@ -39,16 +54,17 @@
             android:text="@string/clase_completa"
             android:visibility="gone" />
 
-        <!-- Clase cuya fecha y hora de inicio ya han pasado: se consulta, pero no se reserva. -->
+        <!-- Estado calculado en Java con las validaciones existentes. -->
         <TextView
             android:id="@+id/textoClaseFinalizada"
-            style="@style/Texto.Estado"
-            android:layout_width="match_parent"
+            style="@style/Texto.ClienteEstado"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="@string/clase_finalizada"
-            android:textColor="@color/texto_secundario"
-            android:visibility="gone" />
+            android:background="@drawable/fondo_dia_seleccionado"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp"
+            android:text="@string/clase_programada" />
 
         <Button
             android:id="@+id/botonVerClase"

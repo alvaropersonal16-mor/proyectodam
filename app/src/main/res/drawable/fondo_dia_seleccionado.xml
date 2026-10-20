@@ -2,6 +2,6 @@
 <!-- Fondo del día elegido en el futuro calendario semanal compacto. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="@color/color_primario_contenedor" />
+    <solid android:color="@color/cliente_azul_suave" />
     <corners android:radius="@dimen/espacio_medio" />
 </shape>

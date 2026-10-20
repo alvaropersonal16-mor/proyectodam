@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/desplazamientoInicio"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="@dimen/margen_contenido_cliente">
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/pestana_inicio" style="@style/Texto.ClienteEstado" />
+        <TextView android:id="@+id/textoSaludoInicio"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:text="@string/saludo_generico"
+            style="@style/Texto.ClienteTitulo" android:textSize="30sp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:text="@string/inicio_subtitulo"
+            style="@style/Texto.ClienteSecundario" android:textSize="16sp" />
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Tarjeta.Cliente"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/espacio_seccion_cliente"
+            app:cardBackgroundColor="@color/cliente_destacado" app:strokeWidth="0dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:gravity="center_vertical">
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="24dp" android:layout_height="24dp"
+                        android:src="@drawable/ic_calendario" app:tint="@color/cliente_azul_cabecera"
+                        android:importantForAccessibility="no" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:layout_marginStart="12dp"
+                        android:text="@string/proxima_clase_titulo" android:textSize="13sp"
+                        android:textStyle="bold" android:textColor="@color/cliente_azul_cabecera" />
+                </LinearLayout>
+                <TextView android:id="@+id/textoProximaClase"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp" android:textColor="@color/white"
+                    android:textSize="24sp" android:textStyle="bold"
+                    android:accessibilityHeading="true" />
+                <TextView android:id="@+id/textoDatosProximaClase"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:textSize="16sp"
+                    android:textColor="@color/cliente_texto_cabecera" />
+                <Button android:id="@+id/botonVerProximaClase"
+                    style="@style/Boton.Principal" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:layout_marginTop="16dp"
+                    android:text="@string/ver_proxima_clase" android:textAllCaps="false"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/espacio_seccion_cliente"
+            android:text="@string/accesos_rapidos" style="@style/Texto.TituloTarjeta"
+            android:accessibilityHeading="true" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/botonMisClasesInicio"
+            style="@style/Boton.ClienteAcceso" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="12dp"
+            android:text="@string/acceso_mis_clases" app:icon="@drawable/ic_mis_clases" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/botonClasesInicio"
+            style="@style/Boton.ClienteAcceso" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="4dp"
+            android:text="@string/acceso_clases" app:icon="@drawable/ic_calendario" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/botonQrInicio"
+            style="@style/Boton.ClienteAcceso" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="4dp"
+            android:text="@string/acceso_qr" app:icon="@drawable/ic_qr" />
+    </LinearLayout>
+</ScrollView>

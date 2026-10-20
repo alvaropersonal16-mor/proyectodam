@@ -29,4 +29,19 @@
 
     <!-- Fondo del icono de la aplicación (igual en los dos modos). -->
     <color name="icono_fondo">#4A148C</color>
+
+    <!-- Paleta del área cliente. No cambia los colores del administrador. -->
+    <color name="cliente_azul">#175CD3</color>
+    <color name="cliente_sobre_azul">#FFFFFF</color>
+    <color name="cliente_azul_suave">#E7EFFF</color>
+    <color name="cliente_sobre_azul_suave">#123E7C</color>
+    <color name="cliente_fondo">#F4F6FA</color>
+    <color name="cliente_tarjeta">#FFFFFF</color>
+    <color name="cliente_texto">#142034</color>
+    <color name="cliente_secundario">#526174</color>
+    <color name="cliente_borde">#DCE3ED</color>
+    <color name="cliente_cabecera">#101923</color>
+    <color name="cliente_destacado">#152D4B</color>
+    <color name="cliente_azul_cabecera">#8AB9FF</color>
+    <color name="cliente_texto_cabecera">#D6E2F2</color>
 </resources>

@@ -47,10 +47,12 @@
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".InicioClienteActivity"
+            android:theme="@style/Theme.GymManager.Cliente"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".DetalleClaseActivity"
+            android:theme="@style/Theme.GymManager.Cliente"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
     </application>

@@ -45,7 +45,6 @@ public class ClasesFragment extends Fragment {
     private Map<Integer, Integer> disponiblesPorClase = new HashMap<>();
     private boolean clasesCargadas;
 
-    private TextView textoSaludo;
     private TextView textoMesAnio;
     private TextView textoEstadoClases;
     private LinearLayout filaDias;
@@ -79,7 +78,6 @@ public class ClasesFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View vista, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(vista, savedInstanceState);
-        textoSaludo = vista.findViewById(R.id.textoSaludo);
         textoMesAnio = vista.findViewById(R.id.textoMesAnio);
         textoEstadoClases = vista.findViewById(R.id.textoEstadoClases);
         filaDias = vista.findViewById(R.id.filaDias);
@@ -131,11 +129,6 @@ public class ClasesFragment extends Fragment {
                     return;
                 }
 
-                String nombre = usuario.getNombre();
-                String saludo = nombre == null || nombre.trim().isEmpty()
-                        ? getString(R.string.saludo_generico)
-                        : getString(R.string.saludo_usuario, nombre.trim());
-
                 List<Clase> clases = baseDatos.claseDao().obtenerTodas();
                 Map<Integer, Integer> disponibles = new HashMap<>();
                 for (Clase clase : clases) {
@@ -146,7 +139,6 @@ public class ClasesFragment extends Fragment {
                     if (!isAdded()) {
                         return;
                     }
-                    textoSaludo.setText(saludo);
                     todasLasClases = clases;
                     disponiblesPorClase = disponibles;
                     clasesCargadas = true;
@@ -208,7 +200,7 @@ public class ClasesFragment extends Fragment {
     private void marcarComoSeleccionado(TextView textoDia) {
         textoDia.setBackgroundResource(R.drawable.fondo_dia_seleccionado);
         textoDia.setTextColor(ContextCompat.getColor(requireContext(),
-                R.color.color_sobre_primario_contenedor));
+                R.color.cliente_sobre_azul_suave));
         textoDia.setTypeface(null, Typeface.BOLD);
     }
 
@@ -236,7 +228,9 @@ public class ClasesFragment extends Fragment {
             // Una clase finalizada solo muestra "Finalizada"; si no, plazas libres o clase completa.
             textoPlazas.setText(getResources().getQuantityString(
                     R.plurals.plazas_disponibles_cliente, disponibles, disponibles));
-            textoFinalizada.setVisibility(finalizada ? View.VISIBLE : View.GONE);
+            textoFinalizada.setText(finalizada ? R.string.clase_finalizada
+                    : ValidacionesClase.fechaHoraValidas(clase.getFecha(), clase.getHora())
+                    ? R.string.clase_programada : R.string.fecha_hora_clase_no_validas);
             textoPlazas.setVisibility(!finalizada && disponibles > 0 ? View.VISIBLE : View.GONE);
             textoCompleta.setVisibility(!finalizada && disponibles <= 0 ? View.VISIBLE : View.GONE);
             botonVerClase.setOnClickListener(v -> {

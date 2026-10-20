@@ -10,4 +10,5 @@
     <dimen name="margen_contenido_cliente">24dp</dimen>
     <dimen name="espacio_seccion_cliente">24dp</dimen>
     <dimen name="tamano_qr_cliente">260dp</dimen>
+    <dimen name="padding_cabecera_cliente">12dp</dimen>
 </resources>

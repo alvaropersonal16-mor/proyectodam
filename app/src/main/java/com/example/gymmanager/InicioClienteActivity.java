@@ -5,9 +5,11 @@ import android.util.Log;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
@@ -27,14 +29,18 @@ public class InicioClienteActivity extends AppCompatActivity {
 
     private final ExecutorService ejecutorDatos = Executors.newSingleThreadExecutor();
     private int idUsuario;
-    private int idPestanaActual = R.id.pestanaClases;
+    private int idPestanaActual = R.id.pestanaInicio;
+    private int idOrigenMisClases = R.id.pestanaInicio;
     private boolean clienteValidado;
     private BottomNavigationView barra;
+    private OnBackPressedCallback volverMisClases;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
+                .setAppearanceLightStatusBars(false);
         setContentView(R.layout.activity_inicio_cliente);
 
         idUsuario = getIntent().getIntExtra("idUsuario", -1);
@@ -61,8 +67,16 @@ public class InicioClienteActivity extends AppCompatActivity {
             return true;
         });
         if (savedInstanceState != null) {
-            idPestanaActual = savedInstanceState.getInt("pestanaActual", R.id.pestanaClases);
+            idPestanaActual = savedInstanceState.getInt("pestanaActual", R.id.pestanaInicio);
+            idOrigenMisClases = savedInstanceState.getInt("origenMisClases", R.id.pestanaInicio);
         }
+        volverMisClases = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                volverDeMisClases();
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, volverMisClases);
         // La primera sección se muestra después de comprobar el usuario en Room.
     }
 
@@ -89,7 +103,6 @@ public class InicioClienteActivity extends AppCompatActivity {
                         return;
                     }
                     clienteValidado = true;
-                    barra.setSelectedItemId(idPestanaActual);
                     mostrarSeccion(idPestanaActual);
                 });
             } catch (RuntimeException error) {
@@ -112,6 +125,10 @@ public class InicioClienteActivity extends AppCompatActivity {
     }
 
     private void mostrarSeccion(int idPestana) {
+        // Mis clases es una sección auxiliar: la barra conserva Inicio o Perfil como origen.
+        int idMenu = idPestana == R.id.seccionMisClases ? idOrigenMisClases : idPestana;
+        barra.getMenu().findItem(idMenu).setChecked(true);
+        volverMisClases.setEnabled(idPestana == R.id.seccionMisClases);
         FragmentManager gestor = getSupportFragmentManager();
         // Una etiqueta permite recuperar cada sección, también después de un giro.
         String etiqueta = String.valueOf(idPestana);
@@ -128,10 +145,12 @@ public class InicioClienteActivity extends AppCompatActivity {
         if (seccion == null) {
             if (idPestana == R.id.pestanaMiQr) {
                 seccion = new MiQrFragment();
-            } else if (idPestana == R.id.pestanaMisClases) {
+            } else if (idPestana == R.id.seccionMisClases) {
                 seccion = new MisClasesFragment();
             } else if (idPestana == R.id.pestanaPerfil) {
                 seccion = new PerfilFragment();
+            } else if (idPestana == R.id.pestanaInicio) {
+                seccion = new InicioFragment();
             } else {
                 seccion = new ClasesFragment();
             }
@@ -147,11 +166,29 @@ public class InicioClienteActivity extends AppCompatActivity {
     @Override
     protected void onSaveInstanceState(Bundle estado) {
         estado.putInt("pestanaActual", idPestanaActual);
+        estado.putInt("origenMisClases", idOrigenMisClases);
         super.onSaveInstanceState(estado);
     }
 
     public int getIdUsuario() {
         return idUsuario;
+    }
+
+    public void seleccionarPestana(int idPestana) {
+        if (clienteValidado) {
+            barra.setSelectedItemId(idPestana);
+        }
+    }
+
+    public void abrirMisClases() {
+        if (clienteValidado && idPestanaActual != R.id.seccionMisClases) {
+            idOrigenMisClases = idPestanaActual;
+            mostrarSeccion(R.id.seccionMisClases);
+        }
+    }
+
+    public void volverDeMisClases() {
+        seleccionarPestana(idOrigenMisClases);
     }
 
     @Override

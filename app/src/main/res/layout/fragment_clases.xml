@@ -14,16 +14,15 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            style="@style/Texto.Marca"
-            android:text="@string/titulo_gymmanager" />
+            style="@style/Texto.ClienteTitulo"
+            android:text="@string/pestana_clases" />
 
         <TextView
-            android:id="@+id/textoSaludo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/espacio_seccion_cliente"
-            android:text="@string/saludo_generico"
-            style="@style/Texto.TituloPantalla" />
+            android:layout_marginTop="8dp"
+            android:text="@string/clases_subtitulo"
+            style="@style/Texto.ClienteSecundario" />
 
         <!-- Mes y año con las flechas para cambiar de semana. -->
         <LinearLayout

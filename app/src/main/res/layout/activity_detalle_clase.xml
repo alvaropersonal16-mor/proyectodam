@@ -17,11 +17,12 @@
             style="@style/Texto.Marca"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="GYMMANAGER" />
+            android:text="@string/titulo_gymmanager"
+            android:textColor="@color/cliente_azul" />
 
         <!-- Los textos los rellena DetalleClaseActivity con los datos de Room. -->
         <com.google.android.material.card.MaterialCardView
-            style="@style/Tarjeta"
+            style="@style/Tarjeta.Cliente"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="32dp">
@@ -65,7 +66,7 @@
 
                 <TextView
                     android:id="@+id/textoPlazasDisponibles"
-                    style="@style/Texto.Estado"
+                    style="@style/Texto.ClienteEstado"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"

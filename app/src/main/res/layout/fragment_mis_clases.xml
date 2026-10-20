@@ -14,15 +14,23 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            style="@style/Texto.Marca"
-            android:text="@string/titulo_gymmanager" />
+            style="@style/Texto.ClienteTitulo"
+            android:text="@string/pestana_mis_clases" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/espacio_seccion_cliente"
-            android:text="@string/pestana_mis_clases"
-            style="@style/Texto.TituloPantalla" />
+            android:layout_marginTop="8dp"
+            android:text="@string/mis_clases_subtitulo"
+            style="@style/Texto.ClienteSecundario" />
+
+        <Button
+            android:id="@+id/botonVolverMisClases"
+            style="@style/Boton.Navegacion"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/volver_descripcion"
+            android:text="@string/volver" />
 
         <TextView
             android:id="@+id/textoReservas"

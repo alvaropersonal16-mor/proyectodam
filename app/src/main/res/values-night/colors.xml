@@ -13,4 +13,13 @@
     <color name="texto_secundario">#CAC4D0</color>
     <color name="color_borde">#938F99</color>
     <color name="texto_aviso">#FFB4AB</color>
+    <color name="cliente_azul">#8AB9FF</color>
+    <color name="cliente_sobre_azul">#092F67</color>
+    <color name="cliente_azul_suave">#203B60</color>
+    <color name="cliente_sobre_azul_suave">#D5E5FF</color>
+    <color name="cliente_fondo">#10161F</color>
+    <color name="cliente_tarjeta">#1B2532</color>
+    <color name="cliente_texto">#F1F5FC</color>
+    <color name="cliente_secundario">#B5C2D5</color>
+    <color name="cliente_borde">#3A495E</color>
 </resources>
