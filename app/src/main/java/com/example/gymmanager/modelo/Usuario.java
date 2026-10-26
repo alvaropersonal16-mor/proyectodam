@@ -1,5 +1,7 @@
 package com.example.gymmanager.modelo;
 
+import androidx.annotation.NonNull;
+import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.Index;
 import androidx.room.PrimaryKey;
@@ -10,6 +12,10 @@ import androidx.room.PrimaryKey;
 })
 public class Usuario {
 
+    public static final String PENDIENTE = "PENDIENTE";
+    public static final String ACTIVA = "ACTIVA";
+    public static final String RECHAZADA = "RECHAZADA";
+
     @PrimaryKey(autoGenerate = true)
     private int idUsuario;
     private String nombre;
@@ -18,6 +24,16 @@ public class Usuario {
     private String contrasenaHash;
     private String salContrasena;
     private boolean esAdministrador;
+    // Conserva el comportamiento anterior. El futuro registro asignará PENDIENTE explícitamente.
+    @NonNull
+    @ColumnInfo(defaultValue = "'ACTIVA'")
+    private String estadoCuenta = ACTIVA;
+    @ColumnInfo(defaultValue = "0")
+    private boolean debeCambiarContrasena;
+    @ColumnInfo(defaultValue = "0")
+    private long contrasenaTemporalHasta;
+    @ColumnInfo(defaultValue = "0")
+    private int versionCredenciales;
     // Texto del QR personal (gymmanager:qr:UUID). Se genera una sola vez y no cambia.
     private String codigoQr;
 
@@ -84,4 +100,25 @@ public class Usuario {
     public void setCodigoQr(String codigoQr) {
         this.codigoQr = codigoQr;
     }
+
+    @NonNull
+    public String getEstadoCuenta() {
+        return estadoCuenta;
+    }
+
+    public void setEstadoCuenta(@NonNull String estadoCuenta) {
+        this.estadoCuenta = estadoCuenta;
+    }
+
+    // Solo el estado conocido ACTIVA permite acceder; cualquier otro valor queda bloqueado.
+    public boolean estaActiva() {
+        return ACTIVA.equals(estadoCuenta);
+    }
+
+    public boolean getDebeCambiarContrasena() { return debeCambiarContrasena; }
+    public void setDebeCambiarContrasena(boolean valor) { debeCambiarContrasena = valor; }
+    public long getContrasenaTemporalHasta() { return contrasenaTemporalHasta; }
+    public void setContrasenaTemporalHasta(long valor) { contrasenaTemporalHasta = valor; }
+    public int getVersionCredenciales() { return versionCredenciales; }
+    public void setVersionCredenciales(int valor) { versionCredenciales = valor; }
 }

@@ -64,6 +64,25 @@
             android:minHeight="48dp"
             android:text="@string/boton_iniciar_sesion" />
 
+        <Button
+            android:id="@+id/botonCrearCuenta"
+            style="@style/Boton.Navegacion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="48dp"
+            android:text="@string/crear_cuenta" />
+
+        <Button
+            android:id="@+id/botonAyudaContrasena"
+            style="@style/Boton.Navegacion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="48dp"
+            android:textAllCaps="false"
+            android:text="@string/ayuda_contrasena" />
+
     </LinearLayout>
 
 </ScrollView>

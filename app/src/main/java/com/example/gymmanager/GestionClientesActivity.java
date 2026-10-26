@@ -11,11 +11,11 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.gymmanager.seguridad.SesionActual;
 import com.example.gymmanager.datos.GymManagerDatabase;
 import com.example.gymmanager.modelo.Usuario;
 
@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class GestionClientesActivity extends AppCompatActivity {
+public class GestionClientesActivity extends ActividadProtegida {
 
     private final ExecutorService ejecutorDatos = Executors.newSingleThreadExecutor();
     private int idUsuario;
@@ -34,6 +34,7 @@ public class GestionClientesActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) return;
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_gestion_clientes);
 
@@ -87,14 +88,14 @@ public class GestionClientesActivity extends AppCompatActivity {
                 GymManagerDatabase baseDatos = GymManagerDatabase.obtenerInstancia(
                         getApplicationContext());
                 Usuario administrador = baseDatos.usuarioDao().buscarPorId(idUsuario);
-                if (administrador == null || !administrador.getEsAdministrador()) {
+                if (administrador == null || !SesionActual.esValida(administrador, tokenSesion) || !administrador.getEsAdministrador()) {
                     runOnUiThread(() -> {
                         if (isFinishing() || isDestroyed()) {
                             return;
                         }
                         Toast.makeText(this, R.string.acceso_solo_administrador,
                                 Toast.LENGTH_SHORT).show();
-                        finish();
+                        volverAlLogin();
                     });
                     return;
                 }
@@ -139,6 +140,7 @@ public class GestionClientesActivity extends AppCompatActivity {
             botonVerFicha.setOnClickListener(v -> {
                 Intent intent = new Intent(GestionClientesActivity.this, FichaClienteActivity.class);
                 intent.putExtra("idUsuario", idUsuario);
+            intent.putExtra("tokenSesion", tokenSesion);
                 intent.putExtra("idCliente", cliente.getIdUsuario());
                 startActivity(intent);
             });

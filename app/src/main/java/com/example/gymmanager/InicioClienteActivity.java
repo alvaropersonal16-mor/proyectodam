@@ -1,13 +1,18 @@
 package com.example.gymmanager;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
-import androidx.appcompat.app.AppCompatActivity;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.graphics.Insets;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -16,8 +21,10 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.lifecycle.Lifecycle;
 
+import com.example.gymmanager.seguridad.SesionActual;
 import com.example.gymmanager.datos.GymManagerDatabase;
 import com.example.gymmanager.modelo.Usuario;
+import com.example.gymmanager.recordatorios.RecordatoriosClase;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import java.util.concurrent.ExecutorService;
@@ -25,7 +32,10 @@ import java.util.concurrent.Executors;
 
 // Pantalla principal del cliente: muestra una sección (fragment) y la barra inferior.
 // La barra pertenece a esta Activity, por eso no desaparece al cambiar de pestaña.
-public class InicioClienteActivity extends AppCompatActivity {
+public class InicioClienteActivity extends ActividadProtegida {
+
+    @Override
+    protected boolean requiereAdministrador() { return false; }
 
     private final ExecutorService ejecutorDatos = Executors.newSingleThreadExecutor();
     private int idUsuario;
@@ -34,10 +44,19 @@ public class InicioClienteActivity extends AppCompatActivity {
     private boolean clienteValidado;
     private BottomNavigationView barra;
     private OnBackPressedCallback volverMisClases;
+    private final ActivityResultLauncher<String> permisoNotificaciones = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), concedido -> {
+                if (!concedido) {
+                    Toast.makeText(this, R.string.recordatorios_sin_permiso,
+                            Toast.LENGTH_LONG).show();
+                }
+                RecordatoriosClase.actualizar(this);
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) return;
         EdgeToEdge.enable(this);
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
                 .setAppearanceLightStatusBars(false);
@@ -96,14 +115,17 @@ public class InicioClienteActivity extends AppCompatActivity {
                             || !getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) {
                         return;
                     }
-                    if (usuario == null || usuario.getEsAdministrador()) {
+                    if (usuario == null || !SesionActual.esValida(usuario, tokenSesion) || usuario.getEsAdministrador()) {
+                        RecordatoriosClase.actualizar(this);
                         Toast.makeText(this, R.string.acceso_solo_clientes,
                                 Toast.LENGTH_SHORT).show();
-                        finish();
+                        volverAlLogin();
                         return;
                     }
                     clienteValidado = true;
                     mostrarSeccion(idPestanaActual);
+                    RecordatoriosClase.actualizar(this);
+                    solicitarPermisoNotificaciones();
                 });
             } catch (RuntimeException error) {
                 Log.e("GymManager", "Error al comprobar el acceso del cliente", error);
@@ -122,6 +144,16 @@ public class InicioClienteActivity extends AppCompatActivity {
     protected void onPause() {
         clienteValidado = false;
         super.onPause();
+    }
+
+    private void solicitarPermisoNotificaciones() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+                && RecordatoriosClase.debePedirPermiso(this)) {
+            RecordatoriosClase.registrarSolicitudPermiso(this);
+            permisoNotificaciones.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
     }
 
     private void mostrarSeccion(int idPestana) {

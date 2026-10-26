@@ -1,6 +1,7 @@
 package com.example.gymmanager.logica;
 
 import com.example.gymmanager.R;
+import com.example.gymmanager.seguridad.SesionActual;
 import com.example.gymmanager.datos.GymManagerDatabase;
 import com.example.gymmanager.modelo.Clase;
 import com.example.gymmanager.modelo.Usuario;
@@ -14,11 +15,11 @@ public final class GestorClases {
     }
 
     // Si idClase es mayor que 0 edita esa clase; si no, crea una nueva.
-    public static int guardarClase(GymManagerDatabase baseDatos, int idUsuario, int idClase,
+    public static int guardarClase(GymManagerDatabase baseDatos, String tokenSesion, int idUsuario, int idClase,
                                    String nombre, String fecha, String hora, int capacidad) {
         return baseDatos.runInTransaction(() -> {
             Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
-            if (usuario == null || !usuario.getEsAdministrador()) {
+            if (usuario == null || !SesionActual.esValida(usuario, tokenSesion) || !usuario.getEsAdministrador()) {
                 return R.string.acceso_solo_administrador;
             }
             // El gestor también valida cuando se llama sin pasar por el formulario.
@@ -61,9 +62,9 @@ public final class GestorClases {
     }
 
     // Solo elimina la clase si no tiene reservas.
-    public static int eliminarClase(GymManagerDatabase baseDatos, int idUsuario, int idClase) {
+    public static int eliminarClase(GymManagerDatabase baseDatos, String tokenSesion, int idUsuario, int idClase) {
         Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
-        if (usuario == null || !usuario.getEsAdministrador()) {
+        if (usuario == null || !SesionActual.esValida(usuario, tokenSesion) || !usuario.getEsAdministrador()) {
             return R.string.acceso_solo_administrador;
         }
         if (baseDatos.reservaDao().contarPorClase(idClase) > 0) {
@@ -73,7 +74,7 @@ public final class GestorClases {
         // Repite las comprobaciones y borra dentro de la misma transacción.
         return baseDatos.runInTransaction(() -> {
             Usuario administrador = baseDatos.usuarioDao().buscarPorId(idUsuario);
-            if (administrador == null || !administrador.getEsAdministrador()) {
+            if (administrador == null || !SesionActual.esValida(administrador, tokenSesion) || !administrador.getEsAdministrador()) {
                 return R.string.acceso_solo_administrador;
             }
             Clase clase = baseDatos.claseDao().buscarPorId(idClase);

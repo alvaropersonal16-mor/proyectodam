@@ -65,4 +65,15 @@ public class SeguridadContrasenasTest {
         assertFalse(SeguridadContrasenas.comprobarContrasena("Cliente123!", primerHash,
                 segundaSal));
     }
+
+    @Test
+    public void contrasenaTemporalTiene20CaracteresSinAmbiguosYNoSeRepite() {
+        java.util.Set<String> generadas = new java.util.HashSet<>();
+        for (int i = 0; i < 200; i++) {
+            String temporal = SeguridadContrasenas.generarContrasenaTemporal();
+            assertEquals(20, temporal.length());
+            assertTrue(temporal.matches("[A-HJ-NP-Za-km-np-z2-9]{20}"));
+            assertTrue(generadas.add(temporal));
+        }
+    }
 }

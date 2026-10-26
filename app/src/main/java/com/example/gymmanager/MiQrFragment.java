@@ -14,6 +14,7 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 
+import com.example.gymmanager.seguridad.SesionActual;
 import com.example.gymmanager.datos.GymManagerDatabase;
 import com.example.gymmanager.logica.CodigoQr;
 import com.example.gymmanager.modelo.Usuario;
@@ -62,8 +63,11 @@ public class MiQrFragment extends Fragment {
                         actividad.getApplicationContext());
                 Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
                 // El QR solo se muestra a clientes; el administrador tiene código pero no se enseña.
-                if (usuario == null || usuario.getEsAdministrador()
-                        || !CodigoQr.esCodigoValido(usuario.getCodigoQr())) {
+                if (usuario == null || !SesionActual.esValida(usuario, ((InicioClienteActivity) actividad).getTokenSesion()) || usuario.getEsAdministrador()) {
+                    actividad.runOnUiThread(() -> ((ActividadProtegida) actividad).volverAlLogin());
+                    return;
+                }
+                if (!CodigoQr.esCodigoValido(usuario.getCodigoQr())) {
                     actividad.runOnUiThread(() -> mostrarError());
                     return;
                 }

@@ -14,6 +14,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.example.gymmanager.seguridad.SesionActual;
 import com.example.gymmanager.datos.GymManagerDatabase;
 import com.example.gymmanager.logica.ValidacionesClase;
 import com.example.gymmanager.modelo.Clase;
@@ -72,8 +73,8 @@ public class InicioFragment extends Fragment {
                         actividad.getApplicationContext());
                 Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
                 Clase proxima = null;
-                if (usuario != null && !usuario.getEsAdministrador()) {
-                    proxima = buscarProximaClase(baseDatos, idUsuario, System.currentTimeMillis());
+                if (SesionActual.esValida(usuario, actividad.getTokenSesion()) && !usuario.getEsAdministrador()) {
+                    proxima = buscarProximaClase(baseDatos, actividad.getTokenSesion(), idUsuario, System.currentTimeMillis());
                 }
                 Clase claseEncontrada = proxima;
                 actividad.runOnUiThread(() -> {
@@ -81,10 +82,10 @@ public class InicioFragment extends Fragment {
                             || actividad.isFinishing() || actividad.isDestroyed()) {
                         return;
                     }
-                    if (usuario == null || usuario.getEsAdministrador()) {
+                    if (usuario == null || !SesionActual.esValida(usuario, ((InicioClienteActivity) actividad).getTokenSesion()) || usuario.getEsAdministrador()) {
                         Toast.makeText(actividad, R.string.acceso_solo_clientes,
                                 Toast.LENGTH_SHORT).show();
-                        actividad.finish();
+                        ((ActividadProtegida) actividad).volverAlLogin();
                         return;
                     }
                     String nombre = usuario.getNombre();
@@ -107,7 +108,11 @@ public class InicioFragment extends Fragment {
     }
 
     @Nullable
-    static Clase buscarProximaClase(GymManagerDatabase baseDatos, int idUsuario, long ahoraMillis) {
+    static Clase buscarProximaClase(GymManagerDatabase baseDatos, String tokenSesion, int idUsuario, long ahoraMillis) {
+        Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
+        if (!SesionActual.esValida(usuario, tokenSesion) || usuario.getEsAdministrador()) {
+            return null;
+        }
         // El DAO ya ordena por año, mes, día y hora. La primera reserva futura es la próxima.
         for (Clase clase : baseDatos.claseDao().obtenerTodas()) {
             if (ValidacionesClase.admiteCambios(clase.getFecha(), clase.getHora(), ahoraMillis)
@@ -131,6 +136,7 @@ public class InicioFragment extends Fragment {
         botonVerProximaClase.setOnClickListener(v -> {
             Intent intent = new Intent(requireActivity(), DetalleClaseActivity.class);
             intent.putExtra("idUsuario", idUsuario);
+                intent.putExtra("tokenSesion", ((InicioClienteActivity) requireActivity()).getTokenSesion());
             intent.putExtra("idClase", clase.getIdClase());
             startActivity(intent);
         });

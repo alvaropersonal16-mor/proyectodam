@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Desde API 28 se mantiene el mismo aspecto y se marca el título como encabezado. -->
+    <style name="Texto.ClienteTitulo" parent="Texto.TituloPantalla">
+        <item name="android:textColor">@color/cliente_texto</item>
+        <item name="android:accessibilityHeading">true</item>
+    </style>
+</resources>

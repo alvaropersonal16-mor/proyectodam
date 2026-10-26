@@ -7,11 +7,11 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.gymmanager.seguridad.SesionActual;
 import com.example.gymmanager.datos.GymManagerDatabase;
 import com.example.gymmanager.logica.ValidacionesClase;
 import com.example.gymmanager.modelo.Clase;
@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class InscritosClaseActivity extends AppCompatActivity {
+public class InscritosClaseActivity extends ActividadProtegida {
 
     private final ExecutorService ejecutorDatos = Executors.newSingleThreadExecutor();
     private int idUsuario;
@@ -33,6 +33,7 @@ public class InscritosClaseActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) return;
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_inscritos_clase);
 
@@ -75,14 +76,14 @@ public class InscritosClaseActivity extends AppCompatActivity {
                 GymManagerDatabase baseDatos = GymManagerDatabase.obtenerInstancia(
                         getApplicationContext());
                 Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
-                if (usuario == null || !usuario.getEsAdministrador()) {
+                if (usuario == null || !SesionActual.esValida(usuario, tokenSesion) || !usuario.getEsAdministrador()) {
                     runOnUiThread(() -> {
                         if (isFinishing() || isDestroyed()) {
                             return;
                         }
                         Toast.makeText(this, R.string.acceso_solo_administrador,
                                 Toast.LENGTH_SHORT).show();
-                        finish();
+                        volverAlLogin();
                     });
                     return;
                 }

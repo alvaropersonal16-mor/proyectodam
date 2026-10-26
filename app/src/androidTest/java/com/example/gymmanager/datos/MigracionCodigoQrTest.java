@@ -30,7 +30,7 @@ import java.io.File;
 import java.util.HashSet;
 import java.util.Set;
 
-// Prueba la migración 1 -> 2 con una base de datos TEMPORAL que reproduce el esquema real
+// Prueba la cadena 1 -> 2 -> 3 con una base de datos TEMPORAL que reproduce el esquema real
 // de la versión 1 (copiado de gymmanager.db). No abre ni modifica gymmanager.db:
 // usa su propio archivo, "migracion_prueba.db", que se borra antes y después.
 @RunWith(AndroidJUnit4.class)
@@ -103,7 +103,7 @@ public class MigracionCodigoQrTest {
     // Abre la base con Room y la migración, igual que la app (sin los usuarios de demostración).
     private GymManagerDatabase abrirConMigracion() {
         return Room.databaseBuilder(contexto, GymManagerDatabase.class, NOMBRE_BD)
-                .addMigrations(GymManagerDatabase.MIGRACION_1_2)
+                .addMigrations(GymManagerDatabase.MIGRACION_1_2, GymManagerDatabase.MIGRACION_2_3, GymManagerDatabase.MIGRACION_3_4)
                 .build();
     }
 
@@ -182,7 +182,7 @@ public class MigracionCodigoQrTest {
             cursor.moveToFirst();
             assertEquals("ok", cursor.getString(0));
         }
-        assertEquals(2, bd.getVersion());
+        assertEquals(4, bd.getVersion());
     }
 
     @Test
@@ -206,7 +206,7 @@ public class MigracionCodigoQrTest {
         String primero = baseDatos.usuarioDao().buscarPorId(2).getCodigoQr();
         baseDatos.close();
 
-        // Segunda apertura: ya está en la versión 2, no se vuelve a migrar ni a asignar nada.
+        // Segunda apertura: ya está en la versión 3, no se vuelve a migrar ni a asignar nada.
         baseDatos = abrirConMigracion();
         String segundo = baseDatos.usuarioDao().buscarPorId(2).getCodigoQr();
         assertEquals(primero, segundo);

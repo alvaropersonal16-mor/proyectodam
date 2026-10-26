@@ -12,6 +12,7 @@ import androidx.room.RoomDatabase;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
+import com.example.gymmanager.BuildConfig;
 import com.example.gymmanager.logica.CodigoQr;
 import com.example.gymmanager.modelo.Clase;
 import com.example.gymmanager.modelo.Reserva;
@@ -23,7 +24,7 @@ import java.util.List;
 
 @Database(
         entities = {Usuario.class, Clase.class, Reserva.class},
-        version = 2,
+        version = 4,
         exportSchema = false
 )
 public abstract class GymManagerDatabase extends RoomDatabase {
@@ -42,6 +43,23 @@ public abstract class GymManagerDatabase extends RoomDatabase {
         }
     };
 
+    // Añade el estado sin sustituir usuarios ni tocar sus contraseñas, QR o reservas.
+    public static final Migration MIGRACION_2_3 = new Migration(2, 3) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase baseDatos) {
+            baseDatos.execSQL("ALTER TABLE usuarios ADD COLUMN estadoCuenta TEXT NOT NULL DEFAULT 'ACTIVA'");
+        }
+    };
+
+    public static final Migration MIGRACION_3_4 = new Migration(3, 4) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase baseDatos) {
+            baseDatos.execSQL("ALTER TABLE usuarios ADD COLUMN debeCambiarContrasena INTEGER NOT NULL DEFAULT 0");
+            baseDatos.execSQL("ALTER TABLE usuarios ADD COLUMN contrasenaTemporalHasta INTEGER NOT NULL DEFAULT 0");
+            baseDatos.execSQL("ALTER TABLE usuarios ADD COLUMN versionCredenciales INTEGER NOT NULL DEFAULT 0");
+        }
+    };
+
     // synchronized evita que dos hilos creen la instancia al mismo tiempo.
     public static synchronized GymManagerDatabase obtenerInstancia(Context contexto) {
         if (instancia == null) {
@@ -49,7 +67,7 @@ public abstract class GymManagerDatabase extends RoomDatabase {
                     contexto.getApplicationContext(),
                     GymManagerDatabase.class,
                     "gymmanager.db"
-            ).addMigrations(MIGRACION_1_2).addCallback(new RoomDatabase.Callback() {
+            ).addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4).addCallback(new RoomDatabase.Callback() {
                 @Override
                 public void onCreate(@NonNull SupportSQLiteDatabase baseDatos) {
                     super.onCreate(baseDatos);
@@ -60,19 +78,27 @@ public abstract class GymManagerDatabase extends RoomDatabase {
                 @Override
                 public void onOpen(@NonNull SupportSQLiteDatabase baseDatos) {
                     super.onOpen(baseDatos);
-                    crearUsuarioDemoSiNoExiste(baseDatos, "Administrador de demostración",
-                            "admin@gymmanager.test", "Admin123!", true);
-                    crearUsuarioDemoSiNoExiste(baseDatos, "Cliente de demostración",
-                            "cliente@gymmanager.test", "Cliente123!", false);
-                    // Segundo cliente para probar reservas entre varios usuarios.
-                    crearUsuarioDemoSiNoExiste(baseDatos, "Cliente Pruebas",
-                            "cliente2@gymmanager.test", "Cliente123!", false);
+                    crearUsuariosDemoSiEsDebug(baseDatos);
                     // Solo rellena los códigos que faltan; los que ya existen no se tocan.
                     asignarCodigosQrFaltantes(baseDatos);
                 }
             }).build();
         }
         return instancia;
+    }
+
+    // En release no consulta ni inserta usuarios demo. Las cuentas existentes se conservan.
+    static void crearUsuariosDemoSiEsDebug(SupportSQLiteDatabase baseDatos) {
+        if (!BuildConfig.DEBUG) {
+            return;
+        }
+        crearUsuarioDemoSiNoExiste(baseDatos, "Administrador de demostración",
+                "admin@gymmanager.test", "Admin123!", true);
+        crearUsuarioDemoSiNoExiste(baseDatos, "Cliente de demostración",
+                "cliente@gymmanager.test", "Cliente123!", false);
+        // Segundo cliente para probar reservas entre varios usuarios.
+        crearUsuarioDemoSiNoExiste(baseDatos, "Cliente Pruebas",
+                "cliente2@gymmanager.test", "Cliente123!", false);
     }
 
     private static void crearUsuarioDemoSiNoExiste(SupportSQLiteDatabase baseDatos,

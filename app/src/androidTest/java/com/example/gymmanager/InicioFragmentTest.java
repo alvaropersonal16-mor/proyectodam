@@ -6,6 +6,7 @@ import androidx.room.Room;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.example.gymmanager.SesionPrueba;
 import com.example.gymmanager.datos.GymManagerDatabase;
 import com.example.gymmanager.logica.GestorReservas;
 import com.example.gymmanager.modelo.Clase;
@@ -49,7 +50,7 @@ public class InicioFragmentTest {
     @Test
     public void sinReservasNoHayProximaClase() {
         crearClase("21/10/2026", "18:00");
-        assertNull(InicioFragment.buscarProximaClase(baseDatos, idCliente, ahora));
+        assertNull(InicioFragment.buscarProximaClase(baseDatos, SesionPrueba.token(baseDatos, idCliente), idCliente, ahora));
     }
 
     @Test
@@ -58,7 +59,7 @@ public class InicioFragmentTest {
         reservar(idCliente, crearClase("20/10/2026", "12:00"));
         reservar(idCliente, crearClase("31/02/2027", "18:00"));
         reservar(idCliente, crearClase("21/10/2026", "25:00"));
-        assertNull(InicioFragment.buscarProximaClase(baseDatos, idCliente, ahora));
+        assertNull(InicioFragment.buscarProximaClase(baseDatos, SesionPrueba.token(baseDatos, idCliente), idCliente, ahora));
         assertEquals(4, baseDatos.reservaDao().obtenerPorUsuario(idCliente).size());
     }
 
@@ -70,7 +71,7 @@ public class InicioFragmentTest {
         int idProxima = crearClase("21/10/2026", "09:00");
         reservar(idCliente, idProxima);
         assertEquals(idProxima,
-                InicioFragment.buscarProximaClase(baseDatos, idCliente, ahora).getIdClase());
+                InicioFragment.buscarProximaClase(baseDatos, SesionPrueba.token(baseDatos, idCliente), idCliente, ahora).getIdClase());
     }
 
     @Test
@@ -80,7 +81,7 @@ public class InicioFragmentTest {
         int idPropia = crearClase("21/10/2026", "18:00");
         reservar(idCliente, idPropia);
         assertEquals(idPropia,
-                InicioFragment.buscarProximaClase(baseDatos, idCliente, ahora).getIdClase());
+                InicioFragment.buscarProximaClase(baseDatos, SesionPrueba.token(baseDatos, idCliente), idCliente, ahora).getIdClase());
     }
 
     @Test
@@ -90,15 +91,29 @@ public class InicioFragmentTest {
         int idReserva = reservar(idCliente, idPrimera);
         reservar(idCliente, idSegunda);
         assertEquals(idPrimera,
-                InicioFragment.buscarProximaClase(baseDatos, idCliente, ahora).getIdClase());
+                InicioFragment.buscarProximaClase(baseDatos, SesionPrueba.token(baseDatos, idCliente), idCliente, ahora).getIdClase());
         assertEquals(GestorReservas.MENSAJE_RESERVA_CANCELADA,
-                GestorReservas.cancelar(baseDatos, idCliente, idReserva, ahora));
+                GestorReservas.cancelar(baseDatos, SesionPrueba.token(baseDatos, idCliente), idCliente, idReserva, ahora));
         assertEquals(idSegunda,
-                InicioFragment.buscarProximaClase(baseDatos, idCliente, ahora).getIdClase());
+                InicioFragment.buscarProximaClase(baseDatos, SesionPrueba.token(baseDatos, idCliente), idCliente, ahora).getIdClase());
+    }
+
+    @Test
+    public void clienteNoActivoNoObtieneResumenPeroConservaSuReserva() {
+        int clase = crearClase("21/10/2026", "18:00");
+        reservar(idCliente, clase);
+        for (String estado : new String[]{Usuario.PENDIENTE, Usuario.RECHAZADA}) {
+            baseDatos.getOpenHelper().getWritableDatabase().execSQL(
+                    "UPDATE usuarios SET estadoCuenta = ? WHERE idUsuario = ?",
+                    new Object[]{estado, idCliente});
+            assertNull(InicioFragment.buscarProximaClase(baseDatos, SesionPrueba.token(baseDatos, idCliente), idCliente, ahora));
+            assertEquals(1, baseDatos.reservaDao().obtenerPorUsuario(idCliente).size());
+        }
     }
 
     private int crearCliente(String email) {
         Usuario usuario = new Usuario();
+        SesionPrueba.preparar(usuario);
         usuario.setNombre("Cliente de prueba");
         usuario.setEmail(email);
         usuario.setEsAdministrador(false);

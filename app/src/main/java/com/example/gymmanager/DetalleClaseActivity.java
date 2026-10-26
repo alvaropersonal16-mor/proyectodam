@@ -5,7 +5,6 @@ import android.os.Bundle;
 import android.util.Log;
 
 import androidx.activity.EdgeToEdge;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -13,7 +12,9 @@ import android.widget.Button;
 import android.widget.Toast;
 import android.widget.TextView;
 
+import com.example.gymmanager.seguridad.SesionActual;
 import com.example.gymmanager.datos.GymManagerDatabase;
+import com.example.gymmanager.recordatorios.RecordatoriosClase;
 import com.example.gymmanager.logica.GestorReservas;
 import com.example.gymmanager.logica.ValidacionesClase;
 import com.example.gymmanager.modelo.Clase;
@@ -22,7 +23,10 @@ import com.example.gymmanager.modelo.Usuario;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class DetalleClaseActivity extends AppCompatActivity {
+public class DetalleClaseActivity extends ActividadProtegida {
+
+    @Override
+    protected boolean requiereAdministrador() { return false; }
 
     private final ExecutorService ejecutorDatos = Executors.newSingleThreadExecutor();
     private int idUsuario;
@@ -37,6 +41,7 @@ public class DetalleClaseActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) return;
         EdgeToEdge.enable(this);
 
         setContentView(R.layout.activity_detalle_clase);
@@ -110,7 +115,12 @@ public class DetalleClaseActivity extends AppCompatActivity {
                     }
                     if (usuario == null) {
                         Toast.makeText(this, "El usuario ya no existe", Toast.LENGTH_SHORT).show();
-                        finish();
+                        volverAlLogin();
+                        return;
+                    }
+                    if (!SesionActual.esValida(usuario, tokenSesion)) {
+                        Toast.makeText(this, R.string.cuenta_no_activa, Toast.LENGTH_SHORT).show();
+                        volverAlLogin();
                         return;
                     }
                     if (clase == null) {
@@ -170,7 +180,7 @@ public class DetalleClaseActivity extends AppCompatActivity {
             try {
                 GymManagerDatabase baseDatos = GymManagerDatabase.obtenerInstancia(
                         getApplicationContext());
-                mensaje = GestorReservas.reservar(baseDatos, idUsuario, idClase);
+                mensaje = GestorReservas.reservar(baseDatos, tokenSesion, idUsuario, idClase);
             } catch (RuntimeException error) {
                 // La excepción sale de la transacción: Room deshace la operación.
                 Log.e("GymManager", "Error al guardar la reserva", error);
@@ -178,8 +188,13 @@ public class DetalleClaseActivity extends AppCompatActivity {
             }
 
             final String mensajeResultado = mensaje;
+            RecordatoriosClase.actualizar(this);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if (GestorReservas.MENSAJE_SESION_NO_VALIDA.equals(mensajeResultado)) {
+                    volverAlLogin();
                     return;
                 }
                 Toast.makeText(this, mensajeResultado, Toast.LENGTH_SHORT).show();

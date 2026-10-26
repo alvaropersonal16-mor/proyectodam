@@ -8,18 +8,18 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.gymmanager.seguridad.SesionActual;
 import com.example.gymmanager.datos.GymManagerDatabase;
 import com.example.gymmanager.modelo.Usuario;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class InicioAdminActivity extends AppCompatActivity {
+public class InicioAdminActivity extends ActividadProtegida {
 
     private final ExecutorService ejecutorDatos = Executors.newSingleThreadExecutor();
     private int idUsuario;
@@ -28,6 +28,7 @@ public class InicioAdminActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) return;
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_inicio_admin);
 
@@ -41,17 +42,26 @@ public class InicioAdminActivity extends AppCompatActivity {
         textoSaludo = findViewById(R.id.textoSaludo);
         Button botonGestionarClases = findViewById(R.id.botonGestionarClases);
         Button botonClientes = findViewById(R.id.botonClientes);
+        Button botonSolicitudes = findViewById(R.id.botonSolicitudesAlta);
         Button botonCerrarSesion = findViewById(R.id.botonCerrarSesionAdmin);
         botonCerrarSesion.setOnClickListener(v -> cerrarSesion());
 
         botonGestionarClases.setOnClickListener(v -> {
             Intent intent = new Intent(InicioAdminActivity.this, GestionClasesActivity.class);
             intent.putExtra("idUsuario", idUsuario);
+            intent.putExtra("tokenSesion", tokenSesion);
             startActivity(intent);
         });
         botonClientes.setOnClickListener(v -> {
             Intent intent = new Intent(InicioAdminActivity.this, GestionClientesActivity.class);
             intent.putExtra("idUsuario", idUsuario);
+            intent.putExtra("tokenSesion", tokenSesion);
+            startActivity(intent);
+        });
+        botonSolicitudes.setOnClickListener(v -> {
+            Intent intent = new Intent(this, SolicitudesAltaActivity.class);
+            intent.putExtra("idUsuario", idUsuario);
+            intent.putExtra("tokenSesion", tokenSesion);
             startActivity(intent);
         });
 
@@ -61,7 +71,14 @@ public class InicioAdminActivity extends AppCompatActivity {
                     barrasSistema.right, barrasSistema.bottom);
             return insets;
         });
-        cargarSaludo();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (idUsuario > 0 && !isFinishing()) {
+            cargarSaludo();
+        }
     }
 
     private void cerrarSesion() {
@@ -77,14 +94,14 @@ public class InicioAdminActivity extends AppCompatActivity {
                 GymManagerDatabase baseDatos = GymManagerDatabase.obtenerInstancia(
                         getApplicationContext());
                 Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
-                if (usuario == null || !usuario.getEsAdministrador()) {
+                if (usuario == null || !SesionActual.esValida(usuario, tokenSesion) || !usuario.getEsAdministrador()) {
                     runOnUiThread(() -> {
                         if (isFinishing() || isDestroyed()) {
                             return;
                         }
                         Toast.makeText(this, R.string.acceso_solo_administrador,
                                 Toast.LENGTH_SHORT).show();
-                        finish();
+                        volverAlLogin();
                     });
                     return;
                 }

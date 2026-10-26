@@ -89,7 +89,6 @@
 
     <style name="Texto.ClienteTitulo" parent="Texto.TituloPantalla">
         <item name="android:textColor">@color/cliente_texto</item>
-        <item name="android:accessibilityHeading">true</item>
     </style>
 
     <style name="Texto.ClienteSecundario" parent="Texto.Secundario">

@@ -42,7 +42,7 @@ public final class ValidacionesClase {
     // Fecha y hora de inicio como milisegundos (hora local del dispositivo), o null si la fecha
     // o la hora no son válidas. Es la única función que interpreta una fecha y hora de clase:
     // exige el formato exacto dd/MM/yyyy y HH:mm y rechaza fechas imposibles (setLenient(false)).
-    private static Long inicioEnMillis(String fecha, String hora) {
+    public static Long inicioEnMillis(String fecha, String hora) {
         if (!fechaValida(fecha) || !horaValida(hora)) {
             return null;
         }

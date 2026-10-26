@@ -16,7 +16,9 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 
+import com.example.gymmanager.seguridad.SesionActual;
 import com.example.gymmanager.datos.GymManagerDatabase;
+import com.example.gymmanager.recordatorios.RecordatoriosClase;
 import com.example.gymmanager.logica.GestorReservas;
 import com.example.gymmanager.logica.ValidacionesClase;
 import com.example.gymmanager.modelo.Clase;
@@ -70,14 +72,14 @@ public class MisClasesFragment extends Fragment {
                 GymManagerDatabase baseDatos = GymManagerDatabase.obtenerInstancia(
                         actividad.getApplicationContext());
                 Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
-                if (usuario == null || usuario.getEsAdministrador()) {
+                if (usuario == null || !SesionActual.esValida(usuario, ((InicioClienteActivity) actividad).getTokenSesion()) || usuario.getEsAdministrador()) {
                     actividad.runOnUiThread(() -> {
                         if (!isAdded()) {
                             return;
                         }
                         Toast.makeText(actividad, "Usuario cliente no válido",
                                 Toast.LENGTH_SHORT).show();
-                        actividad.finish();
+                        ((ActividadProtegida) actividad).volverAlLogin();
                     });
                     return;
                 }
@@ -162,9 +164,14 @@ public class MisClasesFragment extends Fragment {
                         actividad.getApplicationContext());
                 // La lógica comprueba la fecha y hora al confirmar: una reserva de una clase
                 // que ya ha comenzado se conserva como historial.
-                String mensaje = GestorReservas.cancelar(baseDatos, idUsuario, reserva.getIdReserva());
+                String mensaje = GestorReservas.cancelar(baseDatos, ((InicioClienteActivity) actividad).getTokenSesion(), idUsuario, reserva.getIdReserva());
+                RecordatoriosClase.actualizar(actividad);
                 actividad.runOnUiThread(() -> {
                     if (!isAdded()) {
+                        return;
+                    }
+                    if (GestorReservas.MENSAJE_SESION_NO_VALIDA.equals(mensaje)) {
+                        ((ActividadProtegida) actividad).volverAlLogin();
                         return;
                     }
                     Toast.makeText(actividad, mensaje, Toast.LENGTH_SHORT).show();

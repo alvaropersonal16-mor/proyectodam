@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 
+import com.example.gymmanager.seguridad.SesionActual;
 import com.example.gymmanager.datos.GymManagerDatabase;
 import com.example.gymmanager.logica.CalendarioSemanal;
 import com.example.gymmanager.logica.ValidacionesClase;
@@ -117,14 +118,14 @@ public class ClasesFragment extends Fragment {
                 GymManagerDatabase baseDatos = GymManagerDatabase.obtenerInstancia(
                         actividad.getApplicationContext());
                 Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
-                if (usuario == null || usuario.getEsAdministrador()) {
+                if (usuario == null || !SesionActual.esValida(usuario, ((InicioClienteActivity) actividad).getTokenSesion()) || usuario.getEsAdministrador()) {
                     actividad.runOnUiThread(() -> {
                         if (!isAdded()) {
                             return;
                         }
                         Toast.makeText(actividad, R.string.acceso_solo_clientes,
                                 Toast.LENGTH_SHORT).show();
-                        actividad.finish();
+                        ((ActividadProtegida) actividad).volverAlLogin();
                     });
                     return;
                 }
@@ -236,6 +237,7 @@ public class ClasesFragment extends Fragment {
             botonVerClase.setOnClickListener(v -> {
                 Intent intent = new Intent(requireActivity(), DetalleClaseActivity.class);
                 intent.putExtra("idUsuario", idUsuario);
+                intent.putExtra("tokenSesion", ((InicioClienteActivity) requireActivity()).getTokenSesion());
                 intent.putExtra("idClase", clase.getIdClase());
                 startActivity(intent);
             });

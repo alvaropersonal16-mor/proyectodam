@@ -16,8 +16,23 @@ public final class SeguridadContrasenas {
     private static final int ITERACIONES = 600_000;
     private static final int BITS_HASH = 256;
     private static final int BYTES_SAL = 16;
+    public static final int LONGITUD_TEMPORAL = 20;
+    // Sin caracteres que se confunden al dictarla o leerla (0/O, 1/l/I).
+    private static final String CARACTERES_TEMPORAL =
+            "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 
     private SeguridadContrasenas() {
+    }
+
+    // Contraseña temporal de 20 caracteres. SecureRandom elige cada carácter sin sesgo.
+    public static String generarContrasenaTemporal() {
+        SecureRandom aleatorio = new SecureRandom();
+        StringBuilder contrasena = new StringBuilder(LONGITUD_TEMPORAL);
+        for (int i = 0; i < LONGITUD_TEMPORAL; i++) {
+            contrasena.append(CARACTERES_TEMPORAL.charAt(
+                    aleatorio.nextInt(CARACTERES_TEMPORAL.length())));
+        }
+        return contrasena.toString();
     }
 
     public static String generarSal() {

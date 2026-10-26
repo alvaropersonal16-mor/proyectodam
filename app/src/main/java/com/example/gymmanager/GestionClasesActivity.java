@@ -11,12 +11,13 @@ import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.gymmanager.seguridad.SesionActual;
 import com.example.gymmanager.datos.GymManagerDatabase;
+import com.example.gymmanager.recordatorios.RecordatoriosClase;
 import com.example.gymmanager.logica.GestorClases;
 import com.example.gymmanager.logica.ValidacionesClase;
 import com.example.gymmanager.modelo.Clase;
@@ -27,7 +28,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class GestionClasesActivity extends AppCompatActivity {
+public class GestionClasesActivity extends ActividadProtegida {
 
     private final ExecutorService ejecutorDatos = Executors.newSingleThreadExecutor();
     private int idUsuario;
@@ -39,6 +40,7 @@ public class GestionClasesActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) return;
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_gestion_clases);
 
@@ -83,14 +85,14 @@ public class GestionClasesActivity extends AppCompatActivity {
                 GymManagerDatabase baseDatos = GymManagerDatabase.obtenerInstancia(
                         getApplicationContext());
                 Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
-                if (usuario == null || !usuario.getEsAdministrador()) {
+                if (usuario == null || !SesionActual.esValida(usuario, tokenSesion) || !usuario.getEsAdministrador()) {
                     runOnUiThread(() -> {
                         if (isFinishing() || isDestroyed()) {
                             return;
                         }
                         Toast.makeText(this, R.string.acceso_solo_administrador,
                                 Toast.LENGTH_SHORT).show();
-                        finish();
+                        volverAlLogin();
                     });
                     return;
                 }
@@ -149,6 +151,7 @@ public class GestionClasesActivity extends AppCompatActivity {
                 }
                 Intent intent = new Intent(GestionClasesActivity.this, InscritosClaseActivity.class);
                 intent.putExtra("idUsuario", idUsuario);
+            intent.putExtra("tokenSesion", tokenSesion);
                 intent.putExtra("idClase", clase.getIdClase());
                 startActivity(intent);
             });
@@ -167,6 +170,7 @@ public class GestionClasesActivity extends AppCompatActivity {
         }
         Intent intent = new Intent(this, FormularioClaseActivity.class);
         intent.putExtra("idUsuario", idUsuario);
+            intent.putExtra("tokenSesion", tokenSesion);
         // Sin idClase, el formulario crea una clase; con idClase, la edita.
         if (idClase > 0) {
             intent.putExtra("idClase", idClase);
@@ -201,12 +205,13 @@ public class GestionClasesActivity extends AppCompatActivity {
             try {
                 GymManagerDatabase baseDatos = GymManagerDatabase.obtenerInstancia(
                         getApplicationContext());
-                mensaje = GestorClases.eliminarClase(baseDatos, idUsuario, idClase);
+                mensaje = GestorClases.eliminarClase(baseDatos, tokenSesion, idUsuario, idClase);
             } catch (RuntimeException error) {
                 Log.e("GymManager", "Error al eliminar la clase", error);
                 mensaje = R.string.error_eliminar_clase;
             }
             final int mensajeResultado = mensaje;
+            RecordatoriosClase.actualizar(this);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) {
                     return;

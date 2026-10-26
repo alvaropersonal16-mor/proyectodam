@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.example.gymmanager.R;
+import com.example.gymmanager.SesionPrueba;
 import com.example.gymmanager.datos.GymManagerDatabase;
 import com.example.gymmanager.modelo.Clase;
 import com.example.gymmanager.modelo.Reserva;
@@ -46,7 +47,7 @@ public class GestorClasesTest {
     public void administradorPuedeCrearClase() {
         int idAdministrador = crearUsuario("admin@test.com", true);
 
-        int mensaje = GestorClases.guardarClase(baseDatos, idAdministrador, 0,
+        int mensaje = GestorClases.guardarClase(baseDatos, SesionPrueba.token(baseDatos, idAdministrador), idAdministrador, 0,
                 "Pilates", "20/11/2026", "18:30", 12);
 
         assertEquals(R.string.clase_creada, mensaje);
@@ -65,7 +66,7 @@ public class GestorClasesTest {
         int idClase = crearClase(5);
         crearReserva(idCliente, idClase);
 
-        int mensaje = GestorClases.guardarClase(baseDatos, idAdministrador, idClase,
+        int mensaje = GestorClases.guardarClase(baseDatos, SesionPrueba.token(baseDatos, idAdministrador), idAdministrador, idClase,
                 "Yoga avanzado", "21/11/2026", "19:00", 8);
 
         assertEquals(R.string.clase_actualizada, mensaje);
@@ -83,7 +84,7 @@ public class GestorClasesTest {
         crearReserva(crearUsuario("cliente1@test.com", false), idClase);
         crearReserva(crearUsuario("cliente2@test.com", false), idClase);
 
-        int mensaje = GestorClases.guardarClase(baseDatos, idAdministrador, idClase,
+        int mensaje = GestorClases.guardarClase(baseDatos, SesionPrueba.token(baseDatos, idAdministrador), idAdministrador, idClase,
                 "Clase de prueba", "20/11/2026", "10:00", 1);
 
         assertEquals(R.string.capacidad_inferior_inscritos, mensaje);
@@ -95,7 +96,7 @@ public class GestorClasesTest {
         int idAdministrador = crearUsuario("admin@test.com", true);
         int idClase = crearClase(5);
 
-        int mensaje = GestorClases.eliminarClase(baseDatos, idAdministrador, idClase);
+        int mensaje = GestorClases.eliminarClase(baseDatos, SesionPrueba.token(baseDatos, idAdministrador), idAdministrador, idClase);
 
         assertEquals(R.string.clase_eliminada, mensaje);
         assertNull(baseDatos.claseDao().buscarPorId(idClase));
@@ -108,7 +109,7 @@ public class GestorClasesTest {
         int idClase = crearClase(5);
         crearReserva(idCliente, idClase);
 
-        int mensaje = GestorClases.eliminarClase(baseDatos, idAdministrador, idClase);
+        int mensaje = GestorClases.eliminarClase(baseDatos, SesionPrueba.token(baseDatos, idAdministrador), idAdministrador, idClase);
 
         assertEquals(R.string.clase_con_reservas_no_eliminable, mensaje);
         assertNotNull(baseDatos.claseDao().buscarPorId(idClase));
@@ -120,11 +121,11 @@ public class GestorClasesTest {
         int idCliente = crearUsuario("cliente@test.com", false);
         int idClase = crearClase(5);
 
-        int mensajeCrear = GestorClases.guardarClase(baseDatos, idCliente, 0,
+        int mensajeCrear = GestorClases.guardarClase(baseDatos, SesionPrueba.token(baseDatos, idCliente), idCliente, 0,
                 "Nueva", "20/11/2026", "11:00", 10);
-        int mensajeEditar = GestorClases.guardarClase(baseDatos, idCliente, idClase,
+        int mensajeEditar = GestorClases.guardarClase(baseDatos, SesionPrueba.token(baseDatos, idCliente), idCliente, idClase,
                 "Cambiada", "20/11/2026", "11:00", 10);
-        int mensajeEliminar = GestorClases.eliminarClase(baseDatos, idCliente, idClase);
+        int mensajeEliminar = GestorClases.eliminarClase(baseDatos, SesionPrueba.token(baseDatos, idCliente), idCliente, idClase);
 
         assertEquals(R.string.acceso_solo_administrador, mensajeCrear);
         assertEquals(R.string.acceso_solo_administrador, mensajeEditar);
@@ -177,9 +178,9 @@ public class GestorClasesTest {
         crearReserva(idCliente, idClase);
         int idReserva = baseDatos.reservaDao().obtenerPorUsuario(idCliente).get(0).getIdReserva();
 
-        assertEquals(mensajeEsperado, GestorClases.guardarClase(baseDatos, idAdministrador, 0,
+        assertEquals(mensajeEsperado, GestorClases.guardarClase(baseDatos, SesionPrueba.token(baseDatos, idAdministrador), idAdministrador, 0,
                 nombre, fecha, hora, capacidad));
-        assertEquals(mensajeEsperado, GestorClases.guardarClase(baseDatos, idAdministrador, idClase,
+        assertEquals(mensajeEsperado, GestorClases.guardarClase(baseDatos, SesionPrueba.token(baseDatos, idAdministrador), idAdministrador, idClase,
                 nombre, fecha, hora, capacidad));
 
         assertEquals(numeroClases + 1, baseDatos.claseDao().obtenerTodas().size());
@@ -197,13 +198,13 @@ public class GestorClasesTest {
         int idClase = crearClase(5);
         for (int idUsuario : new int[]{-1, 0, 999}) {
             assertEquals(R.string.acceso_solo_administrador,
-                    GestorClases.guardarClase(baseDatos, idUsuario, 0,
+                    GestorClases.guardarClase(baseDatos, SesionPrueba.token(baseDatos, idUsuario), idUsuario, 0,
                             "Nueva", "20/11/2026", "11:00", 10));
             assertEquals(R.string.acceso_solo_administrador,
-                    GestorClases.guardarClase(baseDatos, idUsuario, idClase,
+                    GestorClases.guardarClase(baseDatos, SesionPrueba.token(baseDatos, idUsuario), idUsuario, idClase,
                             "Cambiada", "20/11/2026", "11:00", 10));
             assertEquals(R.string.acceso_solo_administrador,
-                    GestorClases.eliminarClase(baseDatos, idUsuario, idClase));
+                    GestorClases.eliminarClase(baseDatos, SesionPrueba.token(baseDatos, idUsuario), idUsuario, idClase));
         }
         assertEquals(1, baseDatos.claseDao().obtenerTodas().size());
         assertEquals("Clase de prueba", baseDatos.claseDao().buscarPorId(idClase).getNombre());
@@ -214,10 +215,10 @@ public class GestorClasesTest {
     public void noSePuedeEditarNiEliminarUnaClaseInexistente() {
         int idAdministrador = crearUsuario("admin@test.com", true);
         assertEquals(R.string.clase_no_disponible,
-                GestorClases.guardarClase(baseDatos, idAdministrador, 999,
+                GestorClases.guardarClase(baseDatos, SesionPrueba.token(baseDatos, idAdministrador), idAdministrador, 999,
                         "Yoga", "20/11/2026", "10:00", 5));
         assertEquals(R.string.clase_no_disponible,
-                GestorClases.eliminarClase(baseDatos, idAdministrador, 999));
+                GestorClases.eliminarClase(baseDatos, SesionPrueba.token(baseDatos, idAdministrador), idAdministrador, 999));
         assertTrue(baseDatos.claseDao().obtenerTodas().isEmpty());
     }
 
@@ -225,7 +226,7 @@ public class GestorClasesTest {
     public void seConservaLaCreacionYEdicionDeClasesPasadas() {
         int idAdministrador = crearUsuario("admin@test.com", true);
         assertEquals(R.string.clase_creada,
-                GestorClases.guardarClase(baseDatos, idAdministrador, 0,
+                GestorClases.guardarClase(baseDatos, SesionPrueba.token(baseDatos, idAdministrador), idAdministrador, 0,
                         "  Yoga  ", "01/01/2020", "00:00", 1));
         Clase clase = baseDatos.claseDao().obtenerTodas().get(0);
         assertEquals("Yoga", clase.getNombre());
@@ -233,7 +234,7 @@ public class GestorClasesTest {
         crearReserva(idCliente, clase.getIdClase());
 
         assertEquals(R.string.clase_actualizada,
-                GestorClases.guardarClase(baseDatos, idAdministrador, clase.getIdClase(),
+                GestorClases.guardarClase(baseDatos, SesionPrueba.token(baseDatos, idAdministrador), idAdministrador, clase.getIdClase(),
                         "Pilates", "29/02/2020", "23:59", 1));
         Clase editada = baseDatos.claseDao().buscarPorId(clase.getIdClase());
         assertEquals("29/02/2020", editada.getFecha());
@@ -242,9 +243,30 @@ public class GestorClasesTest {
         assertTrue(baseDatos.reservaDao().existeReserva(idCliente, clase.getIdClase()));
     }
 
-    // Las reglas de clases no usan la contraseña, por eso no se calcula su hash.
+    @Test
+    public void administradorNoActivoNoCreaEditaNiEliminaClases() {
+        int clase = crearClase(5);
+        for (String estado : new String[]{Usuario.PENDIENTE, Usuario.RECHAZADA}) {
+            int admin = crearUsuario(estado + "@test.com", true);
+            baseDatos.getOpenHelper().getWritableDatabase().execSQL(
+                    "UPDATE usuarios SET estadoCuenta = ? WHERE idUsuario = ?",
+                    new Object[]{estado, admin});
+            assertEquals(R.string.acceso_solo_administrador,
+                    GestorClases.guardarClase(baseDatos, SesionPrueba.token(baseDatos, admin), admin, 0,
+                            "Nueva", "20/11/2026", "10:00", 5));
+            assertEquals(R.string.acceso_solo_administrador,
+                    GestorClases.guardarClase(baseDatos, SesionPrueba.token(baseDatos, admin), admin, clase,
+                            "Editada", "20/11/2026", "10:00", 5));
+            assertEquals(R.string.acceso_solo_administrador,
+                    GestorClases.eliminarClase(baseDatos, SesionPrueba.token(baseDatos, admin), admin, clase));
+            assertEquals(1, baseDatos.claseDao().obtenerTodas().size());
+            assertEquals("Clase de prueba", baseDatos.claseDao().buscarPorId(clase).getNombre());
+        }
+    }
+
     private int crearUsuario(String email, boolean esAdministrador) {
         Usuario usuario = new Usuario();
+        SesionPrueba.preparar(usuario);
         usuario.setNombre("Usuario de prueba");
         usuario.setEmail(email);
         usuario.setTelefono("");

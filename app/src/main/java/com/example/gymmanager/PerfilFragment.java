@@ -15,7 +15,9 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 
+import com.example.gymmanager.seguridad.SesionActual;
 import com.example.gymmanager.datos.GymManagerDatabase;
+import com.example.gymmanager.recordatorios.RecordatoriosClase;
 import com.example.gymmanager.modelo.Usuario;
 
 import java.util.concurrent.ExecutorService;
@@ -68,10 +70,10 @@ public class PerfilFragment extends Fragment {
                             || actividad.isFinishing() || actividad.isDestroyed()) {
                         return;
                     }
-                    if (usuario == null || usuario.getEsAdministrador()) {
+                    if (usuario == null || !SesionActual.esValida(usuario, ((InicioClienteActivity) actividad).getTokenSesion()) || usuario.getEsAdministrador()) {
                         Toast.makeText(actividad, R.string.acceso_solo_clientes,
                                 Toast.LENGTH_SHORT).show();
-                        actividad.finish();
+                        ((ActividadProtegida) actividad).volverAlLogin();
                         return;
                     }
                     textoNombre.setText(usuario.getNombre());
@@ -85,6 +87,7 @@ public class PerfilFragment extends Fragment {
 
     // Vuelve al login y borra las pantallas anteriores, así "Atrás" no regresa al perfil.
     private void cerrarSesion() {
+        RecordatoriosClase.desactivar(requireContext());
         Intent intent = new Intent(requireActivity(), MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);

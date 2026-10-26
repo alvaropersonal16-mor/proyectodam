@@ -4,6 +4,9 @@ plugins {
 
 android {
     namespace = "com.example.gymmanager"
+    buildFeatures {
+        buildConfig = true
+    }
     compileSdk {
         version = release(37)
     }
@@ -28,6 +31,13 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+    }
+}
+
+// Permite comprobar en la JVM la inicialización con el BuildConfig real de release.
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { variante ->
+        variante.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
     }
 }
 

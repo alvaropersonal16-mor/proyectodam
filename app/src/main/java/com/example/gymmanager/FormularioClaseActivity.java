@@ -10,12 +10,13 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.gymmanager.seguridad.SesionActual;
 import com.example.gymmanager.datos.GymManagerDatabase;
+import com.example.gymmanager.recordatorios.RecordatoriosClase;
 import com.example.gymmanager.logica.GestorClases;
 import com.example.gymmanager.logica.ValidacionesClase;
 import com.example.gymmanager.modelo.Clase;
@@ -26,7 +27,7 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class FormularioClaseActivity extends AppCompatActivity {
+public class FormularioClaseActivity extends ActividadProtegida {
 
     private final ExecutorService ejecutorDatos = Executors.newSingleThreadExecutor();
     private int idUsuario;
@@ -36,10 +37,12 @@ public class FormularioClaseActivity extends AppCompatActivity {
     private EditText campoHora;
     private EditText campoCapacidad;
     private Button botonGuardar;
+    private boolean rellenarCampos;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) return;
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_formulario_clase);
 
@@ -72,7 +75,17 @@ public class FormularioClaseActivity extends AppCompatActivity {
             return insets;
         });
         // Android restaura los campos al recrear la pantalla; no se sobrescriben.
-        cargarFormulario(savedInstanceState == null);
+        rellenarCampos = savedInstanceState == null;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (idUsuario > 0 && botonGuardar != null && !isFinishing()) {
+            botonGuardar.setEnabled(false);
+            cargarFormulario(rellenarCampos);
+            rellenarCampos = false;
+        }
     }
 
     private void cargarFormulario(boolean rellenarCampos) {
@@ -81,8 +94,8 @@ public class FormularioClaseActivity extends AppCompatActivity {
                 GymManagerDatabase baseDatos = GymManagerDatabase.obtenerInstancia(
                         getApplicationContext());
                 Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
-                if (usuario == null || !usuario.getEsAdministrador()) {
-                    mostrarErrorYCerrar(R.string.acceso_solo_administrador);
+                if (usuario == null || !SesionActual.esValida(usuario, tokenSesion) || !usuario.getEsAdministrador()) {
+                    runOnUiThread(this::volverAlLogin);
                     return;
                 }
                 Clase clase = idClase > 0 ? baseDatos.claseDao().buscarPorId(idClase) : null;
@@ -179,21 +192,25 @@ public class FormularioClaseActivity extends AppCompatActivity {
             try {
                 GymManagerDatabase baseDatos = GymManagerDatabase.obtenerInstancia(
                         getApplicationContext());
-                mensaje = GestorClases.guardarClase(baseDatos, idUsuario, idClase,
+                mensaje = GestorClases.guardarClase(baseDatos, tokenSesion, idUsuario, idClase,
                         nombre, fecha, hora, capacidad);
             } catch (RuntimeException error) {
                 Log.e("GymManager", "Error al guardar la clase", error);
                 mensaje = R.string.error_guardar_clase;
             }
             final int mensajeResultado = mensaje;
+            RecordatoriosClase.actualizar(this);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) {
                     return;
                 }
                 Toast.makeText(this, mensajeResultado, Toast.LENGTH_LONG).show();
+                if (mensajeResultado == R.string.acceso_solo_administrador) {
+                    volverAlLogin();
+                    return;
+                }
                 if (mensajeResultado == R.string.clase_creada
                         || mensajeResultado == R.string.clase_actualizada
-                        || mensajeResultado == R.string.acceso_solo_administrador
                         || mensajeResultado == R.string.clase_no_disponible) {
                     finish();
                     return;

@@ -42,6 +42,25 @@
             android:layout_marginTop="16dp"
             android:textSize="18sp" />
 
+        <!-- Solo se muestra para clientes con la cuenta activa. -->
+        <Button
+            android:id="@+id/botonRestablecerContrasena"
+            style="@style/Boton.Peligroso"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:minHeight="48dp"
+            android:text="@string/restablecer_contrasena"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/textoAvisoTemporal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/restablecer_entrega_pendiente"
+            android:visibility="gone" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

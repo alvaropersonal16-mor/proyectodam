@@ -1572,3 +1572,353 @@ Tiempo aproximado: no registrado por separado; no se añade una estimación sin 
 - Para explicar Inicio: Room entrega clases ordenadas; se elige la primera futura con una reserva del cliente. El resumen lee datos reales y se consulta otra vez al volver; no guarda otra copia de la reserva ni elimina el historial.
 - Para explicar la navegación: las cuatro pestañas comparten una Activity. Mis clases es una sección auxiliar que recuerda su origen. Reutilizar un Fragment al cambiar de sección y restaurar su estado tras un giro son mecanismos distintos. El calendario conserva su fecha y semana.
 - El tema del cliente y los XML cambian la presentación, mientras los gestores y DAO mantienen las reglas. Ajustar el contenedor del QR no cambia el texto persistido ni cómo se genera.
+
+## Ticket 33 — Revisión local de recordatorios de clases
+
+Fecha de revisión: 21/10/2026.
+Tiempo de desarrollo anterior: no registrado; no se estima en esta revisión.
+Estado: validación automática superada; cierre pendiente de las comprobaciones manuales indicadas abajo. Sin commit ni push.
+
+### Implementación revisada y decisiones
+
+- Se revisaron `git status`, el diff y los archivos nuevos antes de modificar nada. La implementación de recordatorios, sus pruebas, la corrección de estilos y el cambio del JDK de Gradle a 21 ya estaban presentes. Esta revisión solo añade esta entrada al diario; no modifica esos cambios locales.
+- `HorarioRecordatorio` reutiliza `ValidacionesClase.inicioEnMillis` y calcula inicio menos dos horas. No programa recordatorios nuevos si ese momento ya ha pasado, aunque todavía permita reservar. Una alarma inexacta pendiente puede entregarse con retraso, pero nunca desde el inicio de la clase.
+- `RecordatoriosClase` usa `AlarmManager.setAndAllowWhileIdle` y un `PendingIntent` inmutable por reserva. No requiere permiso de alarmas exactas. Room conserva la información principal; las preferencias guardan el destinatario local, el turno de avisos, los pendientes y las marcas para evitar duplicados. Estas preferencias se excluyen del backup y de la transferencia de dispositivo.
+- Las llamadas desde Detalle, Mis clases, Formulario y Gestión de clases actualizan las alarmas tras las operaciones. Al recibir una alarma se vuelve a consultar Room y se comprueban propietario, rol, horario y turno. El cierre de sesión, el cambio de cuenta y la entrada al login retiran los avisos y pendientes de la cuenta anterior. Solo se programan avisos para el cliente identificado, no para todos los usuarios locales.
+- `RecordatorioReceiver` atiende alarmas, reinicio, cambio de reloj, cambio de zona y actualización del paquete. Utiliza `goAsync`, consulta Room en segundo plano y termina el resultado en `finally`. La recuperación reconstruye únicamente recordatorios cuyo momento de aviso sigue siendo futuro; no envía avisos perdidos durante el apagado.
+- `NotificacionesClase` crea el canal desde API 26 y comprueba permiso de notificaciones desde API 33, bloqueo global y bloqueo del canal. Tocar el aviso abre el login, sin identificadores que permitan entrar directamente. La pantalla bloqueada utiliza un texto público sin el nombre de la clase.
+- La solución mínima de estilos ya estaba preparada: `android:accessibilityHeading` se retira del estilo base y se declara en `values-v28/styles.xml`, manteniendo padre y color. Conserva `minSdk 24`; lint no encuentra errores en estos estilos. Quedan dos advertencias por ese atributo en `fragment_inicio.xml`, fuera de esta corrección.
+- Las alarmas funcionan fuera del proceso de la aplicación, pero Android puede retrasarlas. Forzar detención desde Ajustes impone restricciones del sistema y puede cancelar los `PendingIntent`; no equivale a salir de la pantalla o retirar la tarea de Recientes. Referencias oficiales consultadas: [alarmas](https://developer.android.com/develop/background-work/services/alarms) y [detención forzada desde Android 15](https://developer.android.com/about/versions/15/behavior-changes-all#stopped-state).
+
+### Pruebas de esta revisión
+
+- `assembleDebug testDebugUnitTest lintDebug`: `BUILD SUCCESSFUL`. Los informes XML confirman 57 unitarios, sin fallos, errores ni omisiones, incluidos 9 de `HorarioRecordatorioTest`. Lint termina con 0 errores y 57 advertencias sobre accesibilidad, recursos, presentación y dependencias; no se realizan actualizaciones ni refactorizaciones ajenas al ticket.
+- `assembleDebugAndroidTest`: `BUILD SUCCESSFUL`.
+- Emulador conectado con API 36. Se creó el usuario separado `GymManagerT33Audit` (11), sin reutilizar los usuarios existentes 0 y 10. Se instalaron los APK con `adb install -r --user 11`, sin desinstalar ni borrar datos existentes.
+- Con permiso concedido únicamente al usuario 11: `am instrument --user 11 -w -r -e notClass com.example.gymmanager.recordatorios.PermisoRecordatoriosTest ...` terminó con `OK (64 tests)`, incluyendo 16 de recordatorios. Se verificaron cancelación, edición, fechas inválidas, reservas próximas, duplicados, recuperación simulada de alarmas, zona horaria, cambio de cuenta y apertura del aviso en el login.
+- Después se revocó el permiso únicamente en el usuario 11 y se ejecutó por separado `PermisoRecordatoriosTest`: `OK (1 test)`, sin omisión. Comprueba que no programa ni publica avisos y que conserva la reserva.
+- Se restauró el usuario original 0. Se conserva el usuario de pruebas 11 y sus datos; no se elimina ningún usuario ni se borra el almacenamiento del emulador. Las pruebas usan Room en memoria o archivos de migración de prueba. No se ejecutan sobre la base real de los usuarios 0 y 10; no se afirma una comparación de huellas de sus bases.
+- La consola inicial no tenía Java configurado y el entorno restringido impedía acceder a las cachés de Gradle y ADB. Se utilizó el JDK instalado con Android Studio y ejecución autorizada fuera de esas restricciones. No se modificó la configuración del proyecto para resolverlo.
+- Registros instrumentados locales en `build/ticket33-review/`, excluidos de Git. `git diff --check` correcto antes de añadir esta entrada.
+
+### Comprobaciones manuales pendientes y defensa
+
+- Verificar una entrega real de AlarmManager con la aplicación retirada de Recientes y la pantalla bloqueada, manteniendo la sesión de recordatorios y el permiso. Reservar con más de dos horas de antelación y observar el aviso a partir de inicio menos dos horas; el instante exacto no está garantizado. Los tests invocan la entrega de forma controlada y no sustituyen esta espera real.
+- Reiniciar realmente el dispositivo con un aviso futuro, desbloquearlo y comprobar que la alarma se reconstruye sin abrir la aplicación. La prueba automática de recuperación simula la pérdida de alarmas e invoca la reprogramación; no prueba el envío real de `BOOT_COMPLETED`.
+- Comprobar visualmente la solicitud de permiso, su denegación y la vuelta desde Ajustes después de concederlo. No se ha ejecutado la aplicación en API 24; la compatibilidad se revisó mediante código, recursos y lint.
+- No se detectaron fallos bloqueantes de código en la revisión. Antes de cerrar definitivamente el Ticket 33 deben registrarse los resultados de las pruebas manuales anteriores.
+- Para la defensa: explicar las cuatro responsabilidades (calcular, programar/cancelar, recibir y mostrar), por qué se usa una alarma inexacta, por qué se vuelve a comprobar Room al entregar y por qué recordar un destinatario no autoriza el acceso a una pantalla. No se añaden tablas, migraciones ni dependencias para esta funcionalidad.
+
+## Ticket 34.1 — Estados de cuenta y migración Room
+
+Fecha: 21/10/2026.
+Tiempo aproximado: no cronometrado; no se añade una estimación sin registro.
+Estado: implementación y migración verificadas en pruebas. No se actualiza la instalación original del emulador ni se hace commit o push.
+
+### Qué hemos hecho y cómo funciona
+
+- `Usuario` incorpora `estadoCuenta` con las constantes de texto `PENDIENTE`, `ACTIVA` y `RECHAZADA`. `estaActiva()` solo devuelve verdadero para `ACTIVA`; los estados desconocidos tampoco conceden acceso. El estado se guarda como columna de texto no nula.
+- El valor inicial Java y el valor predeterminado SQL son `ACTIVA` para mantener el comportamiento actual y la creación existente de cuentas de demostración. El futuro registro deberá ejecutar explícitamente `setEstadoCuenta(Usuario.PENDIENTE)` antes de insertar. Este ticket no implementa registro ni aprobación.
+- Room pasa de versión 2 a 3. `MIGRACION_2_3` ejecuta únicamente `ALTER TABLE usuarios ADD COLUMN estadoCuenta TEXT NOT NULL DEFAULT 'ACTIVA'`. Todos los usuarios anteriores quedan activos. No recrea tablas, no reasigna IDs, no recalcula contraseñas y no modifica QR, clases o reservas. Se conserva y registra la cadena `MIGRACION_1_2` seguida de `MIGRACION_2_3`, sin migraciones destructivas.
+- El login comprueba primero las credenciales y después el estado. Una contraseña correcta de una cuenta pendiente o rechazada muestra un mensaje de cuenta no activa y no abre ninguna pantalla protegida. Las cuentas activas siguen entrando según su rol.
+- Las comprobaciones existentes en las pantallas de cliente y administrador exigen ahora también cuenta activa. Inicio del administrador y Formulario de clase repiten la consulta al volver a primer plano; el formulario conserva el contenido escrito. Las operaciones de creación, edición, borrado, reserva y cancelación vuelven a comprobar el estado en los gestores.
+- Inicio no devuelve próxima clase para una cuenta no activa. Mi QR exige cliente activo antes de dibujarlo. El código QR almacenado y su búsqueda en el DAO se conservan: identificar un registro no autoriza el acceso. Un administrador activo puede seguir consultando las fichas y reservas de otros usuarios aunque esos usuarios no puedan acceder.
+- En los recordatorios del Ticket 33 se añaden dos comprobaciones de estado: al reconstruir pendientes y justo antes de mostrar un aviso. El refresco cancela alarmas y avisos de cuentas no activas; una entrega en tránsito tampoco se muestra. Se conservan las reservas y el horario real de dos horas. No se sustituye ninguna otra parte de la implementación local del Ticket 33.
+- No se cambian correos, contraseñas ni roles de demostración, dependencias, formulario de login, autenticación externa ni reglas de aprobación. No se añade un método de cambiar estado al DAO: los cambios directos de estado de las pruebas se hacen únicamente sobre sus datos de prueba.
+
+### Archivos de este ticket
+
+- Modelo y base: `modelo/Usuario.java` y `datos/GymManagerDatabase.java`.
+- Acceso en Activities: `MainActivity.java`, `InicioClienteActivity.java`, `InicioAdminActivity.java`, `DetalleClaseActivity.java`, `FormularioClaseActivity.java`, `GestionClasesActivity.java`, `GestionClientesActivity.java`, `FichaClienteActivity.java` e `InscritosClaseActivity.java`.
+- Acceso en Fragments: `InicioFragment.java`, `ClasesFragment.java`, `MisClasesFragment.java`, `PerfilFragment.java` y `MiQrFragment.java`.
+- Lógica: `logica/GestorReservas.java`, `logica/GestorClases.java` y `recordatorios/RecordatoriosClase.java`. Recurso: `res/values/strings.xml`, con el mensaje de cuenta no activa.
+- Pruebas nuevas: `src/test/java/com/example/gymmanager/modelo/EstadoCuentaTest.java`, `src/androidTest/java/com/example/gymmanager/AccesoEstadoCuentaTest.java` y `src/androidTest/java/com/example/gymmanager/datos/MigracionEstadoCuentaTest.java`.
+- Pruebas ampliadas: `InicioFragmentTest.java`, `datos/MigracionCodigoQrTest.java`, `logica/GestorReservasTest.java`, `logica/GestorClasesTest.java` y `recordatorios/RecordatoriosClaseTest.java`.
+- Este diario. Los cambios anteriores del Ticket 33 en manifiesto, estilos, backups, configuración de Gradle y demás archivos siguen pendientes y no se presentan como cambios nuevos del Ticket 34.1.
+
+### Pruebas realizadas y conservación del emulador
+
+- `assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug`: `BUILD SUCCESSFUL`. Informes XML: 60 unitarios, sin fallos, errores ni omisiones, incluidos tres nuevos de estados. Lint: 0 errores y 57 advertencias, igual que en la revisión anterior. La comprobación final vuelve a generar los APK con el identificador normal `com.example.gymmanager` y no los instala.
+- Para respetar la prohibición de reinstalar GymManager se preparó un init script local de Gradle, excluido de Git, en `build/ticket34-1/auditoria.init.gradle`. Cambia solo para esa ejecución los identificadores a `com.example.gymmanager.t341audit` y `com.example.gymmanager.t341audit.test`. No modifica los archivos de configuración del proyecto ni el Java de producción. Se comprobaron los identificadores de ambos APK antes de instalarlos por primera vez en el usuario Android 11.
+- Emulador API 36, usuario 11 ya existente. La batería con permiso de notificaciones concedido a la copia aislada terminó con `OK (76 tests)` en 111,297 segundos. Incluye seis pruebas de acceso por pantalla, dos nuevas de migración, la cadena anterior de migraciones, pruebas de gestores, resumen y 18 pruebas de recordatorios. Se excluyeron el caso de permiso denegado para ejecutarlo después y `ExampleInstrumentedTest`, que comprueba literalmente el nombre del paquete original y no corresponde a la copia aislada.
+- Después se revocó el permiso solo a la copia de auditoría y se ejecutó `PermisoRecordatoriosTest`: `OK (1 test)`, sin omisión. Total de esta revisión: 77 instrumentados superados. El test de ejemplo excluido no se cuenta como ejecutado.
+- La migración se verificó abriendo con Room un archivo exclusivo de prueba con esquema v2 y datos previos. Se comprueba versión 3 y validación del esquema por Room, estados activos de cliente y administrador, IDs, nombres, correos, teléfonos, roles, igualdad de hash y sal, verificación de contraseña correcta e incorrecta, QR, clase completa y reserva con sus IDs y relaciones. Se comprueban recuentos, `foreign_key_check`, `integrity_check` y una segunda apertura. Otra prueba verifica el valor predeterminado de columna, inserción pendiente y continuidad del autoincremento. La batería anterior verifica también la actualización 1 → 2 → 3.
+- Las pruebas de pantalla crean usuarios de prueba con correo UUID y limpian únicamente sus propios registros en la base de la copia aislada. Las de gestores y recordatorios usan Room en memoria; las de migración usan archivos de prueba separados. Ninguna de estas pruebas abre la base del paquete original.
+- El emulador estaba dormido al empezar las pruebas de pantalla. Se despertó y desbloqueó y se cerró el panel de notificaciones. La misma ejecución terminó sin fallos ni omisiones. Se corrigió también una advertencia de tipos genéricos en el código nuevo de pruebas antes de compilar la copia instalada; no fue un fallo de producción.
+- No se reinstaló, desinstaló, inició ni borró el paquete original para estas pruebas. Su versión y fechas de instalación/actualización se consultaron antes y después y coincidieron. Esto verifica que no se actualizó el paquete; no se presenta como una comparación de huellas de sus bases de datos. No se reinició el emulador ni se cambió su reloj, zona horaria o permisos del paquete original.
+- Permanecen instaladas las dos aplicaciones de auditoría para no desinstalar nada. El usuario Android activo sigue siendo el 11. Registros, script y APK de auditoría en `build/ticket34-1/`, excluidos de Git.
+
+### Defensa, riesgos y comprobaciones pendientes
+
+- Para explicar la diferencia: el rol indica qué funciones corresponden a la cuenta; el estado indica si puede utilizarlas. Ser administrador no evita la comprobación del estado. Tener un QR o una reserva tampoco la evita.
+- Para explicar la migración: añadir una columna conserva cada fila y sus relaciones. El valor predeterminado activa los usuarios anteriores; la anotación `ColumnInfo` describe a Room el mismo valor que crea SQL. Las pruebas abren realmente la base con Room y verifican los datos después, no solo la sentencia SQL.
+- Para explicar la defensa en profundidad: la pantalla bloquea el acceso y el gestor vuelve a comprobarlo antes de escribir. En recordatorios se consulta de nuevo antes de mostrar el aviso porque el estado puede haber cambiado desde la programación.
+- Los futuros formularios de registro deben asignar `PENDIENTE` explícitamente. No hay todavía interfaz para modificar estados, aprobación ni recuperación de acceso. Las cuentas y credenciales de demostración se mantienen según lo solicitado; no se afirma que estén preparadas para un producto comercial.
+- La migración está verificada sobre archivos de prueba con el esquema anterior; no se ha ejecutado sobre la base original del emulador, respetando la restricción de no actualizar la aplicación instalada. Queda pendiente una comprobación manual de actualización de esa instalación cuando se autorice, incluyendo login de las cuentas existentes y consulta de su QR y reservas.
+- Las pruebas instrumentadas cubren los accesos bloqueados, roles activos y vuelta al Inicio del cliente tras cambiar el estado con Mi QR como sección previa. No equivalen a una revisión visual completa en API 24, giros y todos los tamaños de pantalla. Las pruebas reales de entrega y reinicio pendientes del Ticket 33 siguen siendo independientes.
+
+### Validación autorizada de la instalación original — 21/10/2026
+
+- El usuario autorizó expresamente actualizar el paquete original con `adb install -r --user 11`, usando `captures/backups/ticket34-1/respaldo-original-SqE6PC`. Antes de instalar se volvieron a validar los TAR y bases consolidadas de los usuarios 0, 10 y 11, la huella del candidato y la coincidencia de certificado con el APK original. La comprobación previa confirmó que el APK instalado y todos los archivos persistentes respaldados de los usuarios 0 y 11 seguían intactos. El usuario 10 permaneció detenido y no se inició para esta operación.
+- Se instaló únicamente `candidata-verificada.apk` sobre el paquete `com.example.gymmanager`, conservando datos. ADB devolvió `Success`; la actualización quedó registrada a las 09:49:54 GMT del emulador. No se desinstaló, borró ni restauró nada. El APK es compartido entre usuarios Android, pero solo se abrió la aplicación en el usuario 11 para migrar su base.
+- Se abrió el login original y se entró con el administrador existente. Room ejecutó la migración 2 → 3 sobre la base real del usuario 11. Se consultó la lista de clases sin crear, editar o eliminar registros.
+- `verificar-migracion.cjs` devolvió `migracionVerificada: true`: versión 3, tres cuentas `ACTIVA`, integridad SQLite `ok` y ninguna infracción de claves foráneas. Las huellas del contenido de los campos anteriores coinciden con el respaldo: usuarios con sus IDs, roles, nombres, correos, teléfonos, hashes, sales y QR; las dos clases completas; y la reserva con sus identificadores y relaciones.
+- Se cerró la sesión del administrador y se inició sesión con el cliente de demostración existente, sin modificar sus credenciales. Se comprobó su reserva en Mis clases y se abrió Mi QR. Se inspeccionó la captura y el código se muestra correctamente. El QR persistido coincide con el respaldo; no se realizó una prueba adicional con cámara física.
+- Algunas primeras interacciones por coordenadas no activaron el control esperado y el emulador se bloqueó por inactividad durante la comprobación del cliente. Se consultó la pantalla y se continuó con controles identificados por sus IDs y desbloqueo de pantalla. El login del cliente se confirmó después; esos intentos iniciales no se presentaron como accesos correctos. No se detectó un fallo de migración ni se cambió la contraseña.
+- Tras las comprobaciones de pantalla se volvió a ejecutar el verificador: `migracionVerificada: true`, tres usuarios, dos clases y una reserva, todos los contenidos anteriores conservados. También se contrastaron las huellas de los archivos originales del usuario 0: coincidencia exacta con el respaldo. El usuario 10 siguió detenido; no se abrió su base ni se afirma haber migrado las bases de 0 o 10.
+- Los logins y cambios de cuenta actualizan las preferencias locales y los recordatorios según el comportamiento existente; no alteraron usuarios, clases ni reservas. Se deja la sesión del cliente en el usuario Android 11 y la sección Mi QR como última pantalla consultada.
+- Evidencias locales excluidas de Git en la carpeta del respaldo: `resultado-previo-autorizado.json`, `instalacion-autorizada.txt`, las carpetas `comprobacion-posterior-*` con sus `resultado.json`, `verificacion-final.json` y capturas de Mis clases y Mi QR. Contienen datos privados; no se publican. El respaldo previo permanece conservado.
+- Queda validada técnicamente la migración en la instalación original del usuario 11 y comprobados sus accesos de administrador y cliente. No se requiere intervención manual para introducir credenciales. Siguen fuera de esta comprobación las pruebas reales de notificación/reinicio del Ticket 33, API 24, cámara física y revisión visual exhaustiva.
+- En esta validación solo se añade esta explicación al diario y herramientas/evidencias locales ignoradas por Git; no se modifica el código de los Tickets 33 o 34.1, no se empieza el Ticket 34.2 y no se hace commit ni push.
+
+## Ticket 34.2 — Registro local de nuevos clientes
+
+Fecha: 21/10/2026.
+Tiempo aproximado: no cronometrado; no se añade una estimación sin registro.
+Estado: implementación local comprobada mediante compilación, unitarios, instrumentación y lint. No se actualiza la instalación original del emulador. Sin commit ni push.
+
+### Funcionalidad y decisiones
+
+- El login incorpora el botón «Crear cuenta», que abre `RegistroActivity` sin pasar roles ni estados. Se borra la contraseña escrita en el login al abrir el formulario y se desactiva esta navegación mientras se comprueba un login en curso.
+- El formulario utiliza Java, XML y los estilos nativos/Material ya presentes en el login. Solicita nombre, correo, teléfono, contraseña y confirmación. Es desplazable, respeta teclado y barras del sistema y permite volver al login. No incluye selector de rol o estado. La Activity no se exporta a otras aplicaciones.
+- `ValidacionesRegistro` comparte las reglas entre pantalla y gestor: nombre obligatorio de hasta 100 caracteres; correo válido mediante `Patterns.EMAIL_ADDRESS`, de hasta 254 caracteres; teléfono obligatorio de 7 a 15 dígitos, con prefijo + inicial y separadores habituales; contraseña nueva de 12 a 128 caracteres, no formada solo por espacios; confirmación idéntica. Esta política solo afecta a altas nuevas, nunca a las contraseñas existentes.
+- `normalizarEmail` elimina espacios exteriores y pasa a minúsculas con `Locale.ROOT`. `UsuarioDao.obtenerEmails()` permite comparar en Java los correos anteriores con la misma normalización. No se actualizan registros antiguos, índices ni reglas de colación. También se rechazan duplicados de cuentas pendientes, rechazadas o administradoras. Para el pequeño volumen local del prototipo se prioriza esta comparación sencilla frente a una migración del índice que podría colisionar con correos antiguos.
+- `GestorRegistro.registrar` valida otra vez y agrupa comprobación de duplicados e inserción en una transacción Room. Así dos intentos simultáneos por este gestor no crean dos cuentas para el mismo correo. No utiliza reemplazos ni actualizaciones de usuarios existentes. Los datos inválidos se rechazan antes de generar el hash.
+- El gestor crea el objeto `Usuario` y fija expresamente `esAdministrador = false` y `estadoCuenta = PENDIENTE`. Reutiliza sal aleatoria, PBKDF2 y generación de QR existentes. Solo almacena hash y sal; no guarda contraseña ni confirmación en una columna. La contraseña se utiliza tal como se escribió, incluidos sus espacios.
+- Room y PBKDF2 se ejecutan en un ejecutor, fuera del hilo de interfaz. El botón de envío y la vuelta voluntaria se bloquean durante la operación para evitar envíos repetidos. Ante un error se vuelve a permitir el envío y se muestra el error del campo o un mensaje general. Las excepciones que salen de la transacción revierten sus escrituras.
+- Al terminar se vacían los campos de contraseña y se muestra exactamente: «Cuenta creada correctamente. Tu gimnasio debe aprobarla antes de que puedas acceder». El diálogo permite volver al login; no se activa la cuenta, no se inicia sesión y no se activa un destinatario de recordatorios. Los campos de contraseña no se guardan con el estado de vistas. El XML final añade indicaciones de autocompletado para los cinco campos; su efecto depende de Android y del servicio configurado.
+- En el login se conserva primero la búsqueda exacta para cuentas antiguas. Si no encuentra el correo, prueba su versión normalizada, para admitir la escritura con mayúsculas del correo de una cuenta nueva. Después siguen las comprobaciones de contraseña y estado del Ticket 34.1: pendientes y rechazadas permanecen bloqueadas.
+- La base sigue en versión 3. No se cambian entidades, migraciones, roles, cuentas de demostración, credenciales, clases ni reservas existentes. No se añaden dependencias, aprobación, recuperación de acceso, Google ni rediseño general del login.
+
+### Archivos de este ticket
+
+- Nuevos de producción: `app/src/main/java/com/example/gymmanager/RegistroActivity.java`, `logica/GestorRegistro.java`, `logica/ValidacionesRegistro.java` y `app/src/main/res/layout/activity_registro.xml` (las dos rutas de lógica pertenecen al mismo paquete Java).
+- Modificados: `MainActivity.java`, `datos/UsuarioDao.java`, `app/src/main/AndroidManifest.xml`, `app/src/main/res/layout/activity_main.xml` y `app/src/main/res/values/strings.xml`.
+- Pruebas nuevas: `app/src/test/java/com/example/gymmanager/logica/ValidacionesRegistroTest.java`, `app/src/androidTest/java/com/example/gymmanager/logica/GestorRegistroTest.java` y `app/src/androidTest/java/com/example/gymmanager/RegistroActivityTest.java`.
+- Este diario. Los cambios previos de los Tickets 33 y 34.1 siguen pendientes y se conservan; no se incluyen como modificaciones nuevas de este ticket.
+
+### Verificación realizada
+
+- `assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug`: `BUILD SUCCESSFUL`. Informes: 64 unitarios, sin fallos, errores ni omisiones, incluidos cuatro nuevos de normalización independiente del idioma, teléfono y contraseña. Se corrigió una advertencia del constructor de Locale en una prueba usando `Locale.forLanguageTag`.
+- Lint final: 0 errores y 57 advertencias, las anteriores. La primera ejecución señalaba cinco advertencias de autocompletado en el nuevo formulario; se añadieron `autofillHints` y se repitieron compilación, unitarios y lint, sin advertencias nuevas del registro. La revisión visual y la batería instrumentada se realizaron sobre la copia compilada antes de añadir únicamente esas indicaciones; no se afirma una prueba con un proveedor real de autocompletado.
+- Para no reinstalar ni actualizar GymManager original se generó una copia con `com.example.gymmanager.t342audit` y su APK de instrumentación, usando un init script local en `build/ticket34-2/auditoria.init.gradle`. Se verificaron ambos identificadores antes de instalarlos por primera vez en el usuario Android 11. No se modificó la configuración Gradle del proyecto para introducir esta copia.
+- Con permiso de notificaciones concedido solo a la copia: `OK (85 tests)` en 140,793 segundos. Se excluyeron `ExampleInstrumentedTest` (exige el nombre literal del paquete original) y el caso de permiso denegado. Este último se ejecutó aparte tras revocar el permiso únicamente a la copia: `OK (1 test)`. Total: 86 instrumentados superados; el test de ejemplo excluido no se cuenta.
+- Las seis pruebas nuevas del gestor usan Room en memoria: cuenta pendiente con datos normalizados, comprobación de PBKDF2, sal/hash/QR distintos para dos cuentas con la misma clave, preservación de espacios en contraseña, duplicados por estado y mayúsculas, conservación íntegra de cuenta anterior y reserva, datos inválidos sin inserción y dos intentos concurrentes del mismo correo con una sola alta. Algunos tests agrupan varios de estos casos.
+- Las tres pruebas de pantalla comprueban la navegación desde login, campos vacíos, volver sin alta, duplicado sin sustituir el usuario, el mensaje de éxito, retorno al login sin autenticación automática y rechazo del login de la nueva cuenta pendiente incluso escribiendo su correo en mayúsculas. Solo crean y limpian sus propios correos UUID en la base de la copia aislada.
+- La regresión incluye accesos de cuentas activas/inactivas, migraciones 1 → 2 → 3 y 2 → 3, gestores, reservas y recordatorios. No se volvieron a ejecutar estas pruebas sobre la base original.
+- Se abrió el formulario vacío de la copia aislada y se inspeccionó su captura vertical: se ven el mensaje de alta local, los cinco campos, ayuda de contraseña, botón de envío y regreso al login. No se creó ninguna cuenta durante esta inspección. Captura y registros en `build/ticket34-2/`, excluido de Git.
+- Se contrastaron antes y después los metadatos del paquete original y las huellas SHA-256 de `gymmanager.db` y su WAL del usuario 11: coincidencia exacta. Su última actualización sigue siendo la validación autorizada del Ticket 34.1, 21/10/2026 09:49:54 GMT. No se abrió ni actualizó el original para estas pruebas, ni se iniciaron los usuarios 0 y 10.
+- La copia de auditoría permanece instalada para no desinstalar nada. Los APK normales finales vuelven a tener el identificador `com.example.gymmanager` y no se instalan en el emulador. No se cambia su reloj ni se borran datos existentes.
+
+### Defensa y comprobaciones manuales pendientes
+
+- Para la defensa: la Activity recoge y presenta; las validaciones se comparten; el gestor decide cómo se crea la cuenta; Room guarda. El gestor no recibe un rol ni un estado elegibles: siempre construye un cliente pendiente.
+- Normalizar para comparar no significa modificar cuentas antiguas. La transacción evita que la comprobación y la inserción sean dos operaciones independientes. El hash comprueba la contraseña sin almacenarla en texto plano; cada usuario recibe su propia sal y QR.
+- El registro es exclusivamente local. No verifica que el usuario controle el buzón ni sincroniza solicitudes con otro móvil. La aprobación se implementará en otro ticket; hasta entonces las nuevas cuentas permanecerán sin acceso. Los límites de contraseña y teléfono se explican en pantalla o mediante el error del campo.
+- Pendiente probar la versión final con un servicio de autocompletado, API 24, modo oscuro, horizontal, letra grande, TalkBack y recreación o muerte del proceso durante el guardado. Una operación iniciada puede terminar aunque Android destruya la Activity; la transacción y la comprobación de duplicados protegen los datos, pero el mensaje de éxito no se conserva entre instancias de la pantalla. No se añade una arquitectura de retención para este ticket.
+- Pendiente la comprobación manual del registro en la instalación original cuando se autorice actualizarla. No se presenta la prueba aislada como una actualización de esa instalación. Las pruebas manuales pendientes del Ticket 33 siguen independientes.
+
+## Ticket 34.3 — Solicitudes de alta del administrador
+
+Fecha: 21/10/2026.
+Tiempo aproximado: no cronometrado; no se añade una estimación sin registro.
+Estado: implementación local y comprobaciones automáticas superadas en una copia aislada. La instalación original no se actualiza. Sin commit ni push.
+
+### Qué hemos hecho y cómo funciona
+
+- Inicio del administrador incorpora el botón «Solicitudes de alta». Abre `SolicitudesAltaActivity` con el identificador del administrador, siguiendo la navegación existente. La nueva Activity no se exporta a otras aplicaciones.
+- La pantalla consulta y muestra únicamente clientes con estado `PENDIENTE`, ordenados por nombre e ID. Cada tarjeta presenta nombre, correo y teléfono, con botones Aprobar y Rechazar. Se reutilizan `Tarjeta`, los estilos de texto y los botones existentes. La lista es desplazable y respeta las barras del sistema.
+- Antes de cada decisión aparece una confirmación que identifica al cliente por nombre y correo. Cancelar no modifica la cuenta. Al confirmar se ocultan los botones mientras se guarda y se vuelve a consultar la lista después de la operación. Hay textos específicos de carga, guardado, error y lista sin solicitudes pendientes.
+- `GestorSolicitudes` comprueba en Room que el actor existe, es administrador y tiene cuenta activa, tanto para leer la lista como para aprobar o rechazar. Una lista nula representa acceso denegado; una lista vacía representa ausencia de solicitudes. La pantalla distingue ambos casos y se cierra si falta permiso.
+- `aprobar` y `rechazar` llaman a un método privado que fija exclusivamente `ACTIVA` o `RECHAZADA`. No se recibe un estado libre desde la interfaz. Dentro de una transacción se comprueban de nuevo permisos, que el destinatario no sea el propio administrador, que exista y sea cliente y que siga pendiente.
+- `UsuarioDao.resolverSolicitudPendiente` utiliza un `UPDATE` solo sobre `estadoCuenta`, condicionado además por ID, rol cliente y estado pendiente. Se comprueba que haya cambiado exactamente una fila. No se actualiza el objeto entero, no se sustituyen usuarios y no se borran registros. IDs, contraseñas, sales, QR y reservas permanecen intactos.
+- Las únicas transiciones permitidas son `PENDIENTE → ACTIVA` y `PENDIENTE → RECHAZADA`. Una decisión repetida, una solicitud ya resuelta o un estado desconocido no se sobrescriben. No se pueden resolver administradores ni cambiar el propio estado. Las comprobaciones se repiten al confirmar aunque los datos o permisos hayan cambiado después de cargar la lista o abrir el diálogo.
+- Un cliente aprobado puede iniciar sesión con su contraseña anterior; uno rechazado conserva su cuenta pero sigue bloqueado por el Ticket 34.1. No se inicia sesión automáticamente con el cliente desde la gestión del administrador. No se implementan reactivación de rechazados, nueva solicitud ni desactivación de clientes activos.
+- Room sigue en versión 3: no se añaden columnas, tablas, índices ni migraciones. No se modifican credenciales o cuentas de demostración, dependencias ni el comportamiento de registro, QR o recordatorios. La gestión continúa siendo local a la misma instalación y usuario Android, sin sincronización entre dispositivos.
+
+### Archivos de este ticket
+
+- Nuevos de producción: `app/src/main/java/com/example/gymmanager/SolicitudesAltaActivity.java`, `app/src/main/java/com/example/gymmanager/logica/GestorSolicitudes.java`, `app/src/main/res/layout/activity_solicitudes_alta.xml` y `app/src/main/res/layout/item_solicitud_alta.xml`.
+- Modificados: `app/src/main/java/com/example/gymmanager/InicioAdminActivity.java`, `app/src/main/java/com/example/gymmanager/datos/UsuarioDao.java`, `app/src/main/res/layout/activity_inicio_admin.xml`, `app/src/main/AndroidManifest.xml` y `app/src/main/res/values/strings.xml`.
+- Pruebas nuevas: `app/src/androidTest/java/com/example/gymmanager/logica/GestorSolicitudesTest.java` y `app/src/androidTest/java/com/example/gymmanager/SolicitudesAltaActivityTest.java`.
+- Este diario. Son doce archivos de implementación, recursos, pruebas y documentación del Ticket 34.3; los cambios locales anteriores de los Tickets 33, 34.1 y 34.2 se conservan.
+
+### Pruebas realizadas
+
+- `assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug`: `BUILD SUCCESSFUL`. Los informes confirman 64 unitarios, sin fallos, errores ni omisiones. Lint: 0 errores y 57 advertencias anteriores; ninguna advertencia nueva de solicitudes.
+- Para instrumentar sin reinstalar ni actualizar GymManager original se compiló una copia con identificador `com.example.gymmanager.t343audit` y su APK de pruebas mediante `build/ticket34-3/auditoria.init.gradle`, excluido de Git. Se verificaron los identificadores de ambos APK antes de instalarlos por primera vez en el usuario Android 11. No se modificó la configuración Gradle del proyecto para crear esta copia.
+- Con notificaciones concedidas únicamente a la copia: `OK (100 tests)` en 258,507 segundos. Se excluyeron `ExampleInstrumentedTest`, que exige literalmente el nombre del paquete original, y el caso de permiso denegado. Este último se ejecutó aparte tras revocar el permiso solo a la copia: `OK (1 test)`. Total: 101 instrumentados superados, sin contar el ejemplo excluido como ejecutado.
+- Las nueve pruebas nuevas de `GestorSolicitudesTest` utilizan Room en memoria: lista de clientes pendientes y orden; aprobación y rechazo conservando todos los datos del cliente y su reserva/clase; actores inexistentes, clientes y administradores no activos; prohibición de resolver la propia cuenta; destinatarios inexistentes o administradores; repetición y reversión de decisiones; cambio de permisos después de consultar y dos decisiones simultáneas con una única resolución.
+- En las pruebas de conservación se contrastan IDs, nombre, correo, teléfono, rol, hash, sal y QR; se verifica de nuevo la contraseña con PBKDF2 y se conserva la reserva con sus identificadores, relaciones y datos de clase. Solo el estado del cliente cambia. Las pruebas de concurrencia comprueban el resultado de ambas llamadas y el estado final, no solo que no haya excepción.
+- Las seis pruebas nuevas de pantalla crean usuarios UUID propios en la copia aislada. Comprueban la entrada desde el menú, nombre/correo/teléfono y filtro de pendientes; confirmación y cancelación de ambas decisiones; refresco y mensaje vacío; login con la misma contraseña después de aprobar y bloqueo después de rechazar; permiso revocado con el diálogo abierto; solicitud resuelta antes de confirmar; y cierre de acceso directo por actores sin permiso. El cliente de estas pruebas se crea mediante el gestor de registro del Ticket 34.2.
+- Se ejecutó también la regresión anterior de registro, acceso por estados, migraciones 1 → 2 → 3 y 2 → 3, gestores, reservas y recordatorios. Las pruebas usan bases en memoria, archivos exclusivos de migración o registros UUID de la copia aislada; no crean ni resuelven solicitudes en el paquete original.
+- Tras generar la copia se ejecutaron otra vez los comandos de compilación, unitarios y lint para dejar los APK normales con identificador `com.example.gymmanager` en las salidas habituales. No se instalan esos APK en el emulador.
+- Se registraron antes y después los metadatos del paquete original y SHA-256 de `gymmanager.db` y su WAL del usuario 11: coincidencia exacta. La última actualización original sigue en 21/10/2026 09:49:54 GMT. No se abrió ni actualizó el paquete original, no se iniciaron los usuarios 0 y 10 y no se cambió el reloj ni se borraron datos existentes. La copia nueva permanece instalada para no desinstalar nada.
+- Los registros, APK e init script de auditoría están en `build/ticket34-3/`, excluido de Git. `git diff --check` correcto. No se hace commit ni push.
+
+### Defensa y comprobaciones manuales pendientes
+
+- Para la defensa: la pantalla recoge la confirmación; el gestor decide si la operación está permitida; el DAO ejecuta un cambio de una sola columna. Ocultar un botón no sustituye comprobar rol, estado y destinatario dentro de la transacción.
+- Comprobar `PENDIENTE` antes de cambiar y repetirlo en el `WHERE` impide resolver otra vez una solicitud antigua. La transacción agrupa permisos, lectura y decisión para que dos operaciones no actúen como si ambas fueran la primera.
+- Rechazar no significa eliminar: el usuario y sus relaciones siguen en Room. Aprobar tampoco crea otra cuenta ni otra contraseña o QR. La contraseña ya registrada sigue sirviendo después de la aprobación.
+- Pendiente revisar manualmente el diseño en modo oscuro, horizontal, letra grande, TalkBack y API 24, así como giros o destrucción de la pantalla con un diálogo o escritura en curso. Al volver a entrar se consulta el estado real; no se conserva un mensaje de resultado entre instancias destruidas.
+- Pendiente comprobar el flujo en la instalación original cuando se autorice actualizarla. La validación realizada es sobre una copia con el mismo código, no sobre cuentas reales del emulador. Las pruebas manuales pendientes del Ticket 33 siguen independientes.
+
+## Ticket 34.4.1 — Ayuda para recuperar contraseña
+
+Fecha: 21/10/2026.
+Tiempo aproximado: no cronometrado.
+Estado: implementado y comprobado en una copia aislada. No se actualiza la instalación original. Sin commit ni push.
+
+### Qué hemos hecho y cómo funciona
+
+- Se añade al login «¿Has olvidado tu contraseña?» debajo de «Crear cuenta». Es un botón de texto con el estilo existente `Boton.Navegacion`, altura mínima de 48 dp y texto que puede ocupar varias líneas. Conserva el foco y la semántica de botón de Android; no necesita una descripción de accesibilidad que repita su texto.
+- El formulario sigue dentro del `ScrollView` existente: en pantallas pequeñas puede desplazarse para llegar a las acciones. No se fijan alturas para el texto del enlace ni del diálogo.
+- Al pulsarlo, `MainActivity` abre un `AlertDialog` con el mensaje exacto solicitado: «Para recuperar el acceso, contacta presencialmente con tu gimnasio. Un administrador comprobará tu identidad y te facilitará una contraseña temporal». «Entendido» cierra el diálogo mediante el comportamiento estándar de Android.
+- Es únicamente ayuda informativa. No solicita correo, genera solicitudes ni contraseñas temporales. El restablecimiento administrativo todavía no está implementado. No se modifica autenticación, Room (versión 3), entidades, cuentas ni datos.
+- Para la defensa: el XML define el botón, `strings.xml` contiene los textos y el listener de la Activity muestra el diálogo. No hace falta un gestor ni acceder a la base de datos para mostrar una explicación.
+
+### Archivos modificados en este ticket
+
+- `app/src/main/java/com/example/gymmanager/MainActivity.java`.
+- `app/src/main/res/layout/activity_main.xml`.
+- `app/src/main/res/values/strings.xml`.
+- Este diario. Se conservan los cambios locales anteriores de los Tickets 33 y 34.
+
+### Comprobaciones y resultados
+
+- Compilación final `assembleDebug testDebugUnitTest lintDebug`: `BUILD SUCCESSFUL`. 64 pruebas unitarias sin fallos; lint con 0 errores y las 57 advertencias anteriores.
+- Para comprobar sin actualizar el original se generó una copia con identificador `com.example.gymmanager.t3441audit` mediante un init script bajo `build/ticket34-4-1/`. Se verificaron los identificadores de ambos APK antes de instalar por primera vez esa copia y su paquete de pruebas en el usuario Android 11. No se modificó Gradle del proyecto ni se reinstaló el original. La copia permanece instalada.
+- Las tres pruebas instrumentadas existentes de `RegistroActivityTest` pasan: `OK (3 tests)`. Cubren navegación desde el login, regreso, validaciones, duplicado, registro y bloqueo de acceso pendiente, sobre datos de prueba de la copia aislada.
+- Comprobación por ADB de la ayuda: texto exacto del mensaje y de «Entendido», cierre correcto, enlace pulsable y enfocable, conservación del correo escrito y botones de login/registro habilitados al cerrar. Se esperó a que terminara la animación del diálogo antes de comprobar su contenido.
+- Inspección de capturas en tamaño habitual y en 320 × 480 dp con letra al 130 %: enlace completo en dos líneas, formulario desplazable y diálogo legible con su botón de cierre. Se restauraron tamaño físico 1280 × 2856 y escala de letra 1.0. No se cambió el reloj ni la zona horaria.
+- Metadatos estables del paquete original (ruta, versión, fechas de instalación y estados por usuario) y SHA-256 de su base y WAL del usuario 11 coinciden antes y después. El volcado completo de `dumpsys package` contiene también referencias de memoria y listas cuyo orden puede cambiar; estas no son huellas de instalación y se excluyeron de la comparación estable.
+- Los APK normales finales vuelven a usar `com.example.gymmanager` y no se instalan. Capturas, registros e init script están en `build/ticket34-4-1/`, excluido de Git. No se borran datos ni se hace commit o push.
+- Pendiente una comprobación con TalkBack real y en API 24. El foco, texto accesible y tamaño táctil se comprobaron en el emulador disponible; no se afirma haber probado un lector de pantalla. La comprobación de esta ayuda en el paquete original queda pendiente de autorización para actualizarlo. No se inicia el Ticket 34.4.2.
+
+## Ticket 34.4.2 — Migración Room 3 → 4 y seguridad de sesiones
+
+Fecha: 21/10/2026 – 22/10/2026.
+Tiempo aproximado: no cronometrado.
+Estado: implementado y comprobado en una copia aislada. No se actualiza la instalación original. Sin commit ni push.
+
+### Qué hemos hecho y cómo funciona
+
+- **Room versión 4.** `Usuario` incorpora tres columnas: `debeCambiarContrasena` (booleano), `contrasenaTemporalHasta` (fecha límite en milisegundos; 0 significa sin contraseña temporal) y `versionCredenciales` (número que identifica la «versión» de la contraseña). `MIGRACION_3_4` en `GymManagerDatabase` solo ejecuta tres `ALTER TABLE ... ADD COLUMN ... NOT NULL DEFAULT 0`: no borra tablas, no recrea usuarios y no toca contraseñas, QR, clases ni reservas. Se registra junto a `MIGRACION_1_2` y `MIGRACION_2_3`, así que una base antigua sube paso a paso (1 → 2 → 3 → 4). No se usa migración destructiva.
+- **Sesión en memoria (`seguridad/SesionActual`).** Tras comprobar la contraseña, `autenticar` guarda en memoria el id del usuario, su `versionCredenciales` y un token aleatorio (UUID). Devuelve uno de cuatro resultados: credenciales incorrectas, cuenta no activa, cambio obligatorio (todavía no concede acceso; queda preparado para un ticket posterior) o acceso normal. No guarda contraseña, hash ni sal; al morir el proceso la sesión desaparece y hay que volver al login.
+- **Invalidación.** Una sesión deja de ser válida si se cierra, si la cuenta deja de estar `ACTIVA`, si se marca el cambio obligatorio o una contraseña temporal, o si `versionCredenciales` en Room ya no coincide con la que había al iniciar sesión. Cuando en el futuro se restablezca una contraseña bastará con incrementar ese número para expulsar las sesiones antiguas.
+- **Pantallas protegidas (`ActividadProtegida`).** Las Activities privadas heredan de esta clase. En `onCreate` comprueban que el token recibido por Intent coincide con la sesión en memoria; en cada `onResume` ocultan el contenido, consultan el usuario en Room en un hilo aparte y solo lo muestran si la sesión sigue siendo válida y el rol es el esperado. Si no, `volverAlLogin()` cierra la sesión, desactiva los recordatorios y abre el login limpiando la pila. Por eso ni un Intent fabricado solo con el id ni pulsar Atrás tras invalidar la sesión recuperan una pantalla.
+- **Operaciones.** Los gestores (`GestorReservas`, `GestorClases`, `GestorSolicitudes`) y los fragmentos de clases, mis clases, perfil y QR reciben el token y vuelven a llamar a `SesionActual.esValida` antes de leer o modificar datos. Ocultar un botón no sustituye a esta comprobación.
+- **Recordatorios.** Al activar los avisos se guarda la versión de credenciales autenticada. Antes de programar o mostrar un aviso se comprueba con `SesionActual.permiteAcceso` que la cuenta sigue activa y con la misma versión; si no, se cancelan las alarmas pendientes. Esta comprobación no crea ni recupera ninguna sesión.
+- Para la defensa: Room guarda los datos permanentes; `SesionActual` recuerda quién ha iniciado sesión mientras la app está abierta; `ActividadProtegida` y los gestores comprueban esa sesión contra Room cada vez que se entra en una pantalla o se hace una operación. El número de versión es una forma sencilla de invalidar sesiones sin guardar nada sensible.
+
+### Archivos principales
+
+- Modelo y datos: `modelo/Usuario.java`, `datos/GymManagerDatabase.java`, `datos/UsuarioDao.java`.
+- Sesión: `seguridad/SesionActual.java` (nuevo), `ActividadProtegida.java` (nuevo), `MainActivity.java`.
+- Pantallas que usan la protección: `InicioClienteActivity`, `InicioAdminActivity`, `DetalleClaseActivity`, `FichaClienteActivity`, `FormularioClaseActivity`, `GestionClasesActivity`, `GestionClientesActivity`, `InscritosClaseActivity`, `SolicitudesAltaActivity` y los fragmentos `ClasesFragment`, `InicioFragment`, `MisClasesFragment`, `PerfilFragment` y `MiQrFragment`.
+- Lógica: `logica/GestorReservas.java`, `logica/GestorClases.java`, `logica/GestorSolicitudes.java`, `recordatorios/RecordatoriosClase.java`.
+- Pruebas: `test/.../seguridad/SesionActualTest.java`, `androidTest/.../datos/MigracionCredencialesTest.java`, `MigracionEstadoCuentaTest.java`, `MigracionCodigoQrTest.java`, `logica/SeguridadSesionTest.java`, `AccesoEstadoCuentaTest.java`, `SesionPrueba.java` (solo ayuda para las pruebas) y adaptaciones en las pruebas de gestores y recordatorios.
+- Varios de estos archivos también contienen cambios de los Tickets 33 a 34.4.1, que se conservan sin commit.
+
+### Problemas encontrados y soluciones
+
+- **Batería instrumentada interrumpida (22/10/2026).** Revisando los registros guardados en `build/ticket34-4-2/` se vio que las interrupciones no procedían de una prueba fallida del código:
+  - Una ejecución completa terminó con `INSTRUMENTATION_ABORTED: System has crashed` mientras el propio test seguía y acababa bien: se perdió la conexión entre `am instrument` y el sistema. El logcat de esa sesión muestra el emulador sobrecargado (ANR del launcher, `User switch timeout`) y un `uiautomator dump` lanzado mientras la instrumentación tenía UiAutomation registrado, que falló con `UiAutomationService ... already registered`.
+  - La ejecución posterior clase a clase (`ejecutar-clases.ps1`) se quedó a mitad de `MigracionEstadoCuentaTest` sin llegar a su propio límite de 180 s: el proceso externo que la lanzaba se detuvo antes. Las clases anteriores, incluida `MigracionCredencialesTest`, habían terminado en `OK`.
+  - El único fallo real de una prueba, en `RecordatoriosClaseTest.cuentaNoActivaNoRecibeAlarmaEnTransitoYElRefrescoCancelaPendientes`, ya se había corregido antes (`OK (20 tests)` en `recordatorios-corregidos.txt`).
+- **Solución aplicada:** repetir la batería completa en una sola ejecución, en segundo plano y sin compilar con Gradle ni usar `uiautomator` en el emulador mientras corría. Terminó sin interrupciones. No ha hecho falta modificar código de la aplicación ni de las pruebas en esta revisión.
+
+### Comprobaciones y resultados (22/10/2026)
+
+- Copia aislada: `com.example.gymmanager.t3442audit` y `com.example.gymmanager.t3442audit.test`, generadas con `build/ticket34-4-2/auditoria.init.gradle` (excluido de Git; no modifica la configuración Gradle del proyecto). Antes de instalar se comprobaron con `aapt` el identificador de ambos APK y el `targetPackage` del de pruebas. Se instalaron únicamente en el usuario Android 12, donde el paquete original no está instalado. El permiso de notificaciones se concedió solo a la copia.
+- Instrumentadas, ejecución completa: `OK (112 tests)` en 699 s, sin interrupciones ni fallos. Incluye:
+  - Migraciones 3 → 4 (`MigracionCredencialesTest`, con un cliente `RECHAZADA`), 2 → 3 → 4 (`MigracionEstadoCuentaTest`) y 1 → 2 → 3 → 4 (`MigracionCodigoQrTest`). Comprueban que se conservan ids, nombres, correos, teléfonos, hash y sal (la contraseña antigua sigue funcionando), QR, clases y reservas; que las columnas nuevas son `INTEGER NOT NULL DEFAULT 0`; que una segunda apertura no vuelve a transformar datos; y que `foreign_key_check` e `integrity_check` son correctos. Usan archivos de base de prueba propios, nunca `gymmanager.db`.
+  - Sesiones (`SeguridadSesionTest`): un token inventado o de otro usuario, una sesión cerrada, una versión de credenciales cambiada o el cambio obligatorio no permiten operar; volver a autenticarse recupera los permisos.
+  - Pantallas y navegación (`AccesoEstadoCuentaTest`): un Intent solo con el id no abre ninguna pantalla privada; un token antiguo no vuelve a entrar; Atrás tras invalidar la sesión no recupera pantallas; clases, perfil, QR y reservas se cierran al consultarlos con la versión invalidada; el login de cuentas pendientes y rechazadas se bloquea en ambos roles; clientes y administradores activos siguen entrando.
+  - Gestores, registro, solicitudes, inicio y 20 pruebas de recordatorios (versión invalidada, cambio obligatorio, cambio de cuenta, cierre de sesión y cuentas no activas).
+- `PermisoRecordatoriosTest` aparte, con el permiso revocado solo a la copia: `OK (1 test)`, sin omisión. Después se volvió a conceder el permiso a la copia.
+- Total instrumentadas: 113 superadas. Se excluye `ExampleInstrumentedTest`, que comprueba literalmente el nombre del paquete original y no aplica a la copia; no se cuenta como ejecutada.
+- Compilación normal `assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug`: `BUILD SUCCESSFUL`. Unitarias reejecutadas con `--rerun`: 70 pruebas, 0 fallos. Lint: 0 errores y las 57 advertencias anteriores. El APK normal final vuelve a tener `com.example.gymmanager` y no se instala.
+- Paquete original: ruta, versión, fechas de instalación y actualización por usuario y SHA-256 de `gymmanager.db`, WAL, SHM y preferencias en los usuarios 0 y 11 son idénticos antes y después (`build/ticket34-4-2/cierre/original-antes.txt` y `original-despues.txt`). No se reinstaló, actualizó ni borró nada del original.
+- Registros de esta revisión en `build/ticket34-4-2/cierre/`, excluido de Git. Las copias de auditoría siguen instaladas para no desinstalar nada.
+
+### Pendiente
+
+- Comprobar la migración 3 → 4 sobre la base real de la instalación original cuando se autorice actualizarla. Lo validado es una copia con el mismo código y bases de prueba, no las cuentas reales del emulador.
+- El cambio obligatorio de contraseña y el restablecimiento por administrador no forman parte de este ticket: de momento `CAMBIO_OBLIGATORIO` solo bloquea el acceso. No se inicia el Ticket 34.4.3.
+
+## Ticket 34.4.3 — Recuperación de contraseña asistida por el administrador
+
+Fecha: 22/10/2026.
+Tiempo aproximado: no cronometrado.
+Estado: implementado y comprobado en una copia aislada. No se actualiza la instalación original. Sin commit ni push.
+
+### Qué hemos hecho y cómo funciona
+
+- **Botón en la ficha del cliente.** `FichaClienteActivity` muestra «Restablecer contraseña» solo si el cliente tiene la cuenta `ACTIVA`. El proceso tiene tres pasos:
+  1. Un diálogo pide confirmar que se ha comprobado presencialmente la identidad del cliente.
+  2. Otro diálogo pide la contraseña del propio administrador.
+  3. Si todo es correcto, se muestra la contraseña temporal.
+- **Comprobaciones en la lógica, no solo en la pantalla.** `GestorContrasenas.restablecer` vuelve a comprobar que quien lo pide es un administrador activo con una sesión válida. También comprueba que el destino no es su propia cuenta, ni otro administrador, ni una cuenta pendiente o rechazada. Por último verifica otra vez la contraseña del administrador con PBKDF2. Ocultar el botón no es la protección; lo es el gestor.
+- **El DAO también protege.** `emitirContrasenaTemporal` es un `UPDATE` cuyo `WHERE` exige `esAdministrador = 0`, `estadoCuenta = 'ACTIVA'` y la `versionCredenciales` leída antes. Aunque alguien llamara al DAO directamente, no puede cambiar a un administrador ni a una cuenta no activa.
+- **Contraseña temporal.** `SeguridadContrasenas.generarContrasenaTemporal()` genera 20 caracteres con `SecureRandom`. Usa un alfabeto sin caracteres que se confunden (0/O, 1/l/I). Solo se guarda su hash PBKDF2 con una sal nueva. El texto aparece una sola vez en un diálogo con `FLAG_SECURE` (no sale en capturas ni en la miniatura de recientes). No se copia al portapapeles, no se escribe en logs ni en preferencias. El diálogo se cierra al salir de la pantalla; si se pierde, hay que generar otra.
+- **Caducidad y obligación.** Al emitirla se guardan `debeCambiarContrasena = 1` y `contrasenaTemporalHasta = ahora + 30 minutos`, y se incrementa `versionCredenciales`. Así se invalidan las sesiones abiertas del cliente y cualquier temporal anterior: regenerar sustituye a la anterior.
+- **Login con la temporal.** `SesionActual.autenticar` distingue:
+  - `CAMBIO_OBLIGATORIO` cuando la temporal sigue vigente. No se crea la sesión normal (`getToken()` sigue siendo `null`), sino un **permiso de cambio** separado (`tokenCambio`) que solo acepta `CambioContrasenaActivity`.
+  - `TEMPORAL_CADUCADA` cuando han pasado 30 minutos o los datos son incoherentes. No se concede nada.
+
+  Las pantallas privadas, los gestores y los recordatorios siguen usando el token normal, así que el permiso de cambio no les sirve.
+- **Formulario «Establecer contraseña nueva».** `CambioContrasenaActivity` no hereda de `ActividadProtegida` porque no hay sesión normal. Al crearse y en cada `onResume` comprueba el permiso de cambio. Atrás y «Volver al inicio de sesión» cierran el permiso y abren el login limpiando la pila. Los campos tienen `saveEnabled="false"` y la ventana usa `FLAG_SECURE`.
+- **Guardar la contraseña nueva.** `GestorContrasenas.establecerContrasenaNueva`:
+  - Valida 12–128 caracteres (la misma regla del registro), que coincida con la confirmación y que sea distinta de la temporal (se compara con el hash guardado, que todavía es el de la temporal).
+  - Comprueba que el cliente sigue activo, que la temporal no ha caducado y que la versión coincide.
+  - Ejecuta `completarCambioContrasena` en una transacción. Ese `UPDATE` cambia hash, sal, `debeCambiarContrasena = 0` y `contrasenaTemporalHasta = 0`, e incrementa otra vez la versión. Solo se aplica si siguen `debeCambiarContrasena = 1`, la temporal vigente y la versión esperada. Por eso, si llegan dos intentos a la vez o se repite el envío, solo uno modifica la fila y la temporal no puede reutilizarse.
+  - Después se cierra el permiso y el cliente inicia sesión con su contraseña nueva.
+- **Datos conservados.** Solo cambian hash, sal, las dos columnas de cambio y la versión. Id, nombre, correo, rol, estado, QR, clases y reservas no se tocan. No hay cambio de esquema: Room sigue en la versión 4.
+- **Para la defensa:** el administrador demuestra quién es con su contraseña; el cliente demuestra quién es en persona. La temporal solo abre una puerta: el formulario de cambio. `versionCredenciales` funciona como un «número de llave»: cada vez que cambia, las llaves antiguas (sesiones y temporales) dejan de abrir. Las condiciones del `WHERE` hacen que dos operaciones simultáneas no puedan aplicarse las dos.
+
+### Archivos modificados o creados en este ticket
+
+- Nuevos: `logica/GestorContrasenas.java`, `CambioContrasenaActivity.java`, `res/layout/activity_cambio_contrasena.xml`, `res/layout/dialogo_contrasena_administrador.xml`.
+- Modificados: `seguridad/SesionActual.java` (permiso de cambio y `TEMPORAL_CADUCADA`), `seguridad/SeguridadContrasenas.java` (generador), `datos/UsuarioDao.java` (dos `UPDATE`), `FichaClienteActivity.java` y `activity_ficha_cliente.xml` (botón y diálogos), `MainActivity.java` (abre el formulario o avisa de la caducidad), `AndroidManifest.xml` (nueva Activity, no exportada) y `strings.xml` (textos nuevos; se elimina `cambio_contrasena_no_disponible`, que ya no se usa).
+- Pruebas: nuevas `androidTest/.../logica/GestorContrasenasTest.java` (8) y `androidTest/.../RecuperacionContrasenaTest.java` (5). Se amplían `test/.../seguridad/SesionActualTest.java` y `SeguridadContrasenasTest.java`. Dos casos de `SesionActualTest` que esperaban `CAMBIO_OBLIGATORIO` con una caducidad ya pasada ahora esperan `TEMPORAL_CADUCADA`, el nuevo comportamiento pedido.
+- Este diario. Se conservan los cambios locales de los tickets anteriores.
+
+### Problemas encontrados y soluciones
+
+- PBKDF2 es lento a propósito. Para no bloquear la base, los hashes se calculan antes de la transacción. Dentro de la transacción solo se vuelve a comprobar la sesión y se ejecuta el `UPDATE` condicionado por la versión. Si algo cambió entretanto, el `UPDATE` no modifica filas y se pide repetir.
+- La prueba de dos restablecimientos simultáneos depende del orden de los hilos: el segundo puede rechazarse o sustituir al primero. Se comprueba lo que importa en ambos casos: solo queda una temporal válida y la versión sube una vez por cada emisión aplicada.
+- Inflar la vista del diálogo sin padre generaba la advertencia de lint `InflateParams`. Es el uso normal en un `AlertDialog`, así que se anota con `@SuppressLint` y un comentario. El total de advertencias sigue en 57.
+
+### Comprobaciones y resultados (22/10/2026)
+
+- Copia aislada `com.example.gymmanager.t3443audit` y su APK de pruebas, generados con `build/ticket34-4-3/auditoria.init.gradle` (excluido de Git; no modifica la configuración Gradle del proyecto). Antes de instalarlos se comprobaron con `aapt` el identificador de ambos APK y el `targetPackage` del de pruebas. Se instalaron solo en el usuario Android 12.
+- Instrumentadas, batería completa: `OK (125 tests)` en 856 s, sin fallos ni interrupciones. Son las 112 anteriores más las 13 nuevas:
+  - Gestor (Room en memoria, reloj pasado como parámetro):
+    - Conservación de id, rol, estado, QR, clase y reserva.
+    - Invalidación de la sesión y la contraseña anteriores; versión +1 al emitir y +1 al terminar.
+    - La temporal no sirve tras el cambio y la nueva da sesión normal.
+    - Bloqueos: contraseña de administrador incorrecta, token inventado o nulo, cliente como actor, administrador que deja de estar activo, propia cuenta, otro administrador, pendiente, rechazada e id inexistente. También el DAO rechaza por sí mismo administradores, cuentas no activas y versiones distintas.
+    - Caducidad exacta a los 30 minutos, también con el formulario ya abierto.
+    - Regeneración que anula la temporal anterior.
+    - Validaciones 11/12/129 caracteres, confirmación distinta e igual a la temporal.
+    - Dos cambios simultáneos (solo uno se aplica) y dos restablecimientos simultáneos.
+  - Pantalla:
+    - El botón solo aparece para clientes activos.
+    - Flujo completo de diálogos: cancelar no cambia nada y la contraseña incorrecta no emite.
+    - La temporal se muestra en una ventana con `FLAG_SECURE`, no aparece en ningún archivo de `shared_prefs` y funciona en el login.
+    - El login con la temporal abre solo el formulario, sin sesión normal; Atrás vuelve al login y cierra el permiso.
+    - El permiso de cambio no abre Inicio ni Detalle por Intent; un token inventado no abre el formulario.
+    - La recreación de la Activity (equivalente a un giro) mantiene el formulario sin conceder sesión, y el cambio termina en el login.
+- `PermisoRecordatoriosTest` aparte, con el permiso revocado solo a la copia: `OK (1 test)`, sin omisión. Total instrumentadas: 126 superadas. Se excluye `ExampleInstrumentedTest`, que comprueba el nombre del paquete original.
+- Compilación normal `assembleDebug assembleDebugAndroidTest lintDebug`: `BUILD SUCCESSFUL`. Unitarias con `--rerun`: 73 pruebas, 0 fallos. Lint: 0 errores y 57 advertencias (las mismas que antes). El APK normal vuelve a tener `com.example.gymmanager` y no se instala.
+- Paquete original: ruta, versión, fechas de instalación y actualización por usuario y SHA-256 de base, WAL, SHM y preferencias en los usuarios 0 y 11 son idénticos antes y después (`build/ticket34-4-3/original-antes.txt` y `original-despues.txt`). No se reinstaló, actualizó ni borró nada del original.
+- `git diff --check` correcto. Registros en `build/ticket34-4-3/`, excluido de Git. La copia de auditoría permanece instalada.
+
+### Riesgos y pendientes
+
+- No hay límite de intentos para la contraseña del administrador ni para el login. Es aceptable en un prototipo local, pero conviene mencionarlo en la defensa como mejora futura.
+- Si la pantalla se gira o se sale de ella mientras se ve la temporal, el diálogo se cierra a propósito y hay que generar otra (la anterior queda anulada).
+- Pruebas manuales pendientes: TalkBack, modo oscuro, horizontal real, letra grande y API 24. La recreación se probó con `recreate()`, no girando físicamente el emulador.
+- Antes de actualizar la instalación original: comprobar en ella la migración 3 → 4 (pendiente del Ticket 34.4.2), y después probar a mano el restablecimiento de un cliente de prueba y el cambio de contraseña con la temporal. No se ha probado sobre las cuentas reales del emulador. No se inicia el Ticket 35.

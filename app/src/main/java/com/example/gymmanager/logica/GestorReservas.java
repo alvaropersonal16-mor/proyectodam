@@ -1,5 +1,6 @@
 package com.example.gymmanager.logica;
 
+import com.example.gymmanager.seguridad.SesionActual;
 import com.example.gymmanager.datos.GymManagerDatabase;
 import com.example.gymmanager.modelo.Clase;
 import com.example.gymmanager.modelo.Reserva;
@@ -8,6 +9,8 @@ import com.example.gymmanager.modelo.Usuario;
 // Reglas para reservar una clase. No usa vistas ni crea hilos:
 // la Activity debe llamar a este método desde un hilo secundario.
 public final class GestorReservas {
+
+    public static final String MENSAJE_SESION_NO_VALIDA = "La sesión no es válida. Inicia sesión de nuevo.";
 
     public static final String MENSAJE_CLASE_FINALIZADA = "No se puede reservar una clase finalizada";
     public static final String MENSAJE_FECHA_INVALIDA = "La clase tiene una fecha u hora no válidas";
@@ -20,13 +23,13 @@ public final class GestorReservas {
     }
 
     // Devuelve el mensaje que la Activity mostrará al usuario. Usa la hora actual del dispositivo.
-    public static String reservar(GymManagerDatabase baseDatos, int idUsuario, int idClase) {
-        return reservar(baseDatos, idUsuario, idClase, System.currentTimeMillis());
+    public static String reservar(GymManagerDatabase baseDatos, String tokenSesion, int idUsuario, int idClase) {
+        return reservar(baseDatos, tokenSesion, idUsuario, idClase, System.currentTimeMillis());
     }
 
     // Igual que el anterior, pero con la hora de referencia indicada (para las pruebas).
     // La hora se comprueba aquí, al confirmar la reserva, y no solo al abrir el detalle.
-    public static String reservar(GymManagerDatabase baseDatos, int idUsuario, int idClase,
+    public static String reservar(GymManagerDatabase baseDatos, String tokenSesion, int idUsuario, int idClase,
                                   long ahoraMillis) {
         // Las comprobaciones y la inserción forman una única operación de Room.
         return baseDatos.runInTransaction(() -> {
@@ -34,6 +37,9 @@ public final class GestorReservas {
             Clase clase = baseDatos.claseDao().buscarPorId(idClase);
             if (usuario == null) {
                 return "El usuario ya no existe";
+            }
+            if (!SesionActual.esValida(usuario, tokenSesion)) {
+                return MENSAJE_SESION_NO_VALIDA;
             }
             if (clase == null) {
                 return "La clase ya no está disponible";
@@ -65,19 +71,22 @@ public final class GestorReservas {
     }
 
     // Cancela una reserva del usuario con la hora actual del dispositivo.
-    public static String cancelar(GymManagerDatabase baseDatos, int idUsuario, int idReserva) {
-        return cancelar(baseDatos, idUsuario, idReserva, System.currentTimeMillis());
+    public static String cancelar(GymManagerDatabase baseDatos, String tokenSesion, int idUsuario, int idReserva) {
+        return cancelar(baseDatos, tokenSesion, idUsuario, idReserva, System.currentTimeMillis());
     }
 
     // Solo se cancela una reserva futura del propio usuario. Las reservas de clases que ya han
     // comenzado (o con fecha inválida) se conservan como historial. La hora se comprueba aquí,
     // al confirmar la cancelación, y no solo cuando la pantalla muestra el botón.
-    public static String cancelar(GymManagerDatabase baseDatos, int idUsuario, int idReserva,
+    public static String cancelar(GymManagerDatabase baseDatos, String tokenSesion, int idUsuario, int idReserva,
                                   long ahoraMillis) {
         return baseDatos.runInTransaction(() -> {
             Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
             if (usuario == null) {
                 return "El usuario ya no existe";
+            }
+            if (!SesionActual.esValida(usuario, tokenSesion)) {
+                return MENSAJE_SESION_NO_VALIDA;
             }
             if (usuario.getEsAdministrador()) {
                 return "Solo clientes pueden cancelar reservas";
