@@ -64,6 +64,12 @@ public class InicioAdminActivity extends ActividadProtegida {
             intent.putExtra("tokenSesion", tokenSesion);
             startActivity(intent);
         });
+        findViewById(R.id.botonTorno).setOnClickListener(v -> {
+            Intent intent = new Intent(this, TornoActivity.class);
+            intent.putExtra("idUsuario", idUsuario);
+            intent.putExtra("tokenSesion", tokenSesion);
+            startActivity(intent);
+        });
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets barrasSistema = insets.getInsets(WindowInsetsCompat.Type.systemBars());

@@ -222,4 +222,42 @@
     <string name="error_cambio_contrasena">No se ha podido cambiar la contraseña.</string>
     <string name="restablecer_cancelado">Restablecimiento cancelado. No se ha cambiado la contraseña.</string>
     <string name="restablecer_entrega_pendiente">Este cliente tiene un cambio de contraseña pendiente. Si no ha recibido la contraseña temporal, pulsa Restablecer contraseña y vuelve a comprobar su identidad y tu contraseña de administrador. Se generará una nueva temporal y la anterior dejará de servir. No se repite el proceso automáticamente.</string>
+    <!-- Bonos en la ficha de administración -->
+    <string name="bono_titulo">Bono del cliente</string>
+    <string name="bono_cargando">Consultando bono…</string>
+    <string name="bono_estado_actual">Estado actual: %1$s</string>
+    <string name="bono_activo">Activo</string>
+    <string name="bono_caducado">Caducado</string>
+    <string name="bono_sin_bono">Sin bono</string>
+    <string name="bono_ultimo_datos">Último bono: %1$s\nInicio: %2$s\nFin (no incluido): %3$s\nImporte pagado: %4$s €</string>
+    <string name="bono_asignar">Asignar bono</string>
+    <string name="bono_renovar">Renovar bono</string>
+    <string name="bono_tipo">Tipo de bono</string>
+    <string name="bono_fecha_inicio">Fecha de inicio (dd/mm/aaaa)</string>
+    <string name="bono_elegir_fecha">Elegir fecha</string>
+    <string name="bono_importe_euros">Importe en euros (ej.: 30,50)</string>
+    <string name="bono_ayuda_renovacion">Si el último bono termina después de la fecha elegida, la renovación empezará al terminar ese bono. Antes de guardar verás las fechas efectivas.</string>
+    <string name="bono_fecha_invalida">Introduce una fecha válida con formato dd/mm/aaaa.</string>
+    <string name="bono_importe_invalido">Introduce un importe no negativo, sin separadores de miles y con un máximo de dos decimales.</string>
+    <string name="bono_confirmar">Confirmar bono</string>
+    <string name="bono_confirmacion">Cliente: %1$s\nTipo: %2$s\nInicio efectivo: %3$s\nFin (no incluido): %4$s\nImporte pagado: %5$s €\n\n¿Guardar este bono?</string>
+    <string name="bono_guardar">Guardar bono</string>
+    <string name="bono_guardando">Guardando bono…</string>
+    <string name="bono_guardado">Bono guardado correctamente.</string>
+    <string name="bono_error_guardar">No se ha podido guardar el bono. Revisa la ficha antes de intentarlo de nuevo.</string>
+    <string name="bono_datos_cambiados">Revisa el cliente, las fechas y el importe. La ficha puede haber cambiado.</string>
+    <string name="bono_error_cargar">No se ha podido consultar el bono.</string>
+    <string-array name="tipos_bono">
+        <item>10 días</item>
+        <item>Mensual</item>
+        <item>Trimestral</item>
+        <item>Anual</item>
+    </string-array>
+    <!-- Consulta del bono del cliente -->
+    <string name="mi_bono_titulo">Mi bono</string>
+    <string name="mi_bono_datos">Tipo: %1$s\nFecha de inicio: %2$s\nÚltimo día válido: %3$s\nImporte pagado: %4$s €</string>
+    <string name="mi_bono_sin_bono">Consulta con administración para obtener un bono.</string>
+    <string name="mi_bono_caducado">Tu bono ha caducado. Consulta con administración para renovarlo.</string>
+    <string name="mi_bono_futuro">Tu bono empieza el %1$s. Hasta entonces no tienes un bono activo. Si necesitas ayuda, consulta con administración.</string>
+    <string name="mi_bono_error">No se ha podido consultar tu bono. Vuelve a Mi perfil para intentarlo de nuevo.</string>
 </resources>

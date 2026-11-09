@@ -15,6 +15,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 import com.example.gymmanager.BuildConfig;
 import com.example.gymmanager.logica.CodigoQr;
 import com.example.gymmanager.modelo.Clase;
+import com.example.gymmanager.modelo.Acceso;
+import com.example.gymmanager.modelo.Bono;
 import com.example.gymmanager.modelo.Reserva;
 import com.example.gymmanager.modelo.Usuario;
 import com.example.gymmanager.seguridad.SeguridadContrasenas;
@@ -23,13 +25,42 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Database(
-        entities = {Usuario.class, Clase.class, Reserva.class},
-        version = 4,
+        entities = {Usuario.class, Clase.class, Reserva.class, Bono.class, Acceso.class},
+        version = 6,
         exportSchema = false
 )
 public abstract class GymManagerDatabase extends RoomDatabase {
 
     private static GymManagerDatabase instancia;
+
+    public static final Migration MIGRACION_5_6 = new Migration(5, 6) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase baseDatos) {
+            baseDatos.execSQL("CREATE TABLE IF NOT EXISTS accesos ("
+                    + "idAcceso INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "idUsuario INTEGER NOT NULL, tipo TEXT NOT NULL, "
+                    + "fechaHoraMillis INTEGER NOT NULL, idLectura TEXT NOT NULL, "
+                    + "FOREIGN KEY(idUsuario) REFERENCES usuarios(idUsuario) "
+                    + "ON UPDATE NO ACTION ON DELETE NO ACTION)");
+            baseDatos.execSQL("CREATE INDEX IF NOT EXISTS index_accesos_idUsuario ON accesos(idUsuario)");
+            baseDatos.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_accesos_idLectura ON accesos(idLectura)");
+        }
+    };
+
+    // Solo añade la tabla de bonos; no altera usuarios, clases ni reservas existentes.
+    public static final Migration MIGRACION_4_5 = new Migration(4, 5) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase baseDatos) {
+            baseDatos.execSQL("CREATE TABLE IF NOT EXISTS bonos ("
+                    + "idBono INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "idUsuario INTEGER NOT NULL, tipo TEXT NOT NULL, "
+                    + "fechaInicio TEXT NOT NULL, fechaFin TEXT NOT NULL, "
+                    + "importePagadoCentimos INTEGER NOT NULL, "
+                    + "FOREIGN KEY(idUsuario) REFERENCES usuarios(idUsuario) "
+                    + "ON UPDATE NO ACTION ON DELETE NO ACTION)");
+            baseDatos.execSQL("CREATE INDEX IF NOT EXISTS index_bonos_idUsuario ON bonos(idUsuario)");
+        }
+    };
 
     // Versión 1 a 2: añade el código del QR personal y se lo asigna a cada usuario que ya existe.
     // No borra nada: solo añade una columna, rellena los códigos y crea el índice único.
@@ -67,7 +98,7 @@ public abstract class GymManagerDatabase extends RoomDatabase {
                     contexto.getApplicationContext(),
                     GymManagerDatabase.class,
                     "gymmanager.db"
-            ).addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4).addCallback(new RoomDatabase.Callback() {
+            ).addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6).addCallback(new RoomDatabase.Callback() {
                 @Override
                 public void onCreate(@NonNull SupportSQLiteDatabase baseDatos) {
                     super.onCreate(baseDatos);
@@ -163,4 +194,8 @@ public abstract class GymManagerDatabase extends RoomDatabase {
     public abstract ClaseDao claseDao();
 
     public abstract ReservaDao reservaDao();
+
+    public abstract BonoDao bonoDao();
+
+    public abstract AccesoDao accesoDao();
 }

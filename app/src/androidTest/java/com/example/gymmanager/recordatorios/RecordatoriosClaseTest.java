@@ -64,6 +64,9 @@ public class RecordatoriosClaseTest {
         cliente = usuario(false, "cliente@test.com");
         otro = usuario(false, "otro@test.com");
         administrador = usuario(true, "admin@test.com");
+        baseDatos.bonoDao().insertar(com.example.gymmanager.logica.GestorBonos.crearBono(
+                cliente, com.example.gymmanager.modelo.TipoBono.MENSUAL,
+                java.time.LocalDate.of(2035, 10, 1), 0));
         ahora = instante("21/10/2035", "12:00");
         RecordatoriosClase.activarCliente(contexto, cliente, SesionPrueba.token(baseDatos, cliente));
         esperarNumeroAvisos(0);

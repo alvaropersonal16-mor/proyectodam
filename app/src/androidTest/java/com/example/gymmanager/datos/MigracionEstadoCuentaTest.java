@@ -73,7 +73,7 @@ public class MigracionEstadoCuentaTest {
 
     private GymManagerDatabase abrir() {
         return Room.databaseBuilder(contexto, GymManagerDatabase.class, ARCHIVO)
-                .addMigrations(GymManagerDatabase.MIGRACION_1_2, GymManagerDatabase.MIGRACION_2_3, GymManagerDatabase.MIGRACION_3_4)
+                .addMigrations(GymManagerDatabase.MIGRACION_1_2, GymManagerDatabase.MIGRACION_2_3, GymManagerDatabase.MIGRACION_3_4, GymManagerDatabase.MIGRACION_4_5, GymManagerDatabase.MIGRACION_5_6)
                 .build();
     }
 
@@ -97,7 +97,7 @@ public class MigracionEstadoCuentaTest {
 
     private void comprobarDatos() {
         SupportSQLiteDatabase sqlite = baseDatos.getOpenHelper().getWritableDatabase();
-        assertEquals(4, sqlite.getVersion()); // Room valida el esquema al abrir.
+        assertEquals(6, sqlite.getVersion()); // Room valida el esquema al abrir.
         for (int id : new int[]{7, 42}) {
             Usuario usuario = baseDatos.usuarioDao().buscarPorId(id);
             assertEquals(id, usuario.getIdUsuario());

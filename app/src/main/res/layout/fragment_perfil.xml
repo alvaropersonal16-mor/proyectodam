@@ -37,12 +37,14 @@
 
                 <TextView
                     android:id="@+id/textoNombrePerfil"
+                    android:saveEnabled="false"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     style="@style/Texto.TituloTarjeta" />
 
                 <TextView
                     android:id="@+id/textoEmailPerfil"
+                    android:saveEnabled="false"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
@@ -50,6 +52,53 @@
 
             </LinearLayout>
 
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Tarjeta.Cliente"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/espacio_seccion_cliente">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/Texto.TituloTarjeta"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/mi_bono_titulo" />
+
+                <TextView
+                    android:id="@+id/textoEstadoMiBono"
+                    style="@style/Texto.ClienteEstado"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:saveEnabled="false"
+                    android:text="@string/bono_cargando" />
+
+                <TextView
+                    android:id="@+id/textoDatosMiBono"
+                    style="@style/Texto.Normal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:saveEnabled="false"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/textoAyudaMiBono"
+                    style="@style/Texto.ClienteSecundario"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:saveEnabled="false"
+                    android:visibility="gone" />
+            </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.button.MaterialButton

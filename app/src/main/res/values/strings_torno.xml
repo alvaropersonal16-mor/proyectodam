@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="torno_titulo">Torno / Control de acceso</string>
+    <string name="torno_simulado">Simulación visual: no hay un torno físico conectado.</string>
+    <string name="torno_cerrado">TORNO CERRADO</string>
+    <string name="torno_permitido">ACCESO PERMITIDO — TORNO ABIERTO</string>
+    <string name="torno_denegado">ACCESO DENEGADO — TORNO CERRADO</string>
+    <string name="torno_retirar">Retira todos los QR de la cámara durante al menos 1,2 segundos antes de presentar uno.</string>
+    <string name="torno_preparado">Preparado. Presenta un solo QR de cliente.</string>
+    <string name="torno_comprobando">Comprobando cuenta y bono…</string>
+    <string name="torno_sin_camara">No se puede utilizar la cámara. Comprueba el permiso y vuelve a entrar al torno.</string>
+    <string name="torno_permiso">Se necesita permiso de cámara para leer el QR. El torno permanece cerrado.</string>
+    <string name="torno_error_lectura">No se ha podido analizar la imagen. Retira el QR antes de reintentarlo.</string>
+    <string name="torno_error_datos">No se ha podido registrar el acceso. El torno permanece cerrado.</string>
+    <string name="torno_movimiento">%1$s registrada — %2$s</string>
+    <string name="torno_detalle_con_retirada">%1$s\n%2$s</string>
+    <string name="torno_entrada">Entrada</string>
+    <string name="torno_salida">Salida</string>
+</resources>

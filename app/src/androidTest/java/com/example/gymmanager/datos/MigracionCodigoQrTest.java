@@ -103,7 +103,7 @@ public class MigracionCodigoQrTest {
     // Abre la base con Room y la migración, igual que la app (sin los usuarios de demostración).
     private GymManagerDatabase abrirConMigracion() {
         return Room.databaseBuilder(contexto, GymManagerDatabase.class, NOMBRE_BD)
-                .addMigrations(GymManagerDatabase.MIGRACION_1_2, GymManagerDatabase.MIGRACION_2_3, GymManagerDatabase.MIGRACION_3_4)
+                .addMigrations(GymManagerDatabase.MIGRACION_1_2, GymManagerDatabase.MIGRACION_2_3, GymManagerDatabase.MIGRACION_3_4, GymManagerDatabase.MIGRACION_4_5, GymManagerDatabase.MIGRACION_5_6)
                 .build();
     }
 
@@ -182,7 +182,7 @@ public class MigracionCodigoQrTest {
             cursor.moveToFirst();
             assertEquals("ok", cursor.getString(0));
         }
-        assertEquals(4, bd.getVersion());
+        assertEquals(6, bd.getVersion());
     }
 
     @Test

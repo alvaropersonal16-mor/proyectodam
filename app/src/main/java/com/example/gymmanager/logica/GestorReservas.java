@@ -6,6 +6,10 @@ import com.example.gymmanager.modelo.Clase;
 import com.example.gymmanager.modelo.Reserva;
 import com.example.gymmanager.modelo.Usuario;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+
 // Reglas para reservar una clase. No usa vistas ni crea hilos:
 // la Activity debe llamar a este método desde un hilo secundario.
 public final class GestorReservas {
@@ -24,15 +28,21 @@ public final class GestorReservas {
 
     // Devuelve el mensaje que la Activity mostrará al usuario. Usa la hora actual del dispositivo.
     public static String reservar(GymManagerDatabase baseDatos, String tokenSesion, int idUsuario, int idClase) {
-        return reservar(baseDatos, tokenSesion, idUsuario, idClase, System.currentTimeMillis());
+        return reservarConHora(baseDatos, tokenSesion, idUsuario, idClase, null);
     }
 
     // Igual que el anterior, pero con la hora de referencia indicada (para las pruebas).
     // La hora se comprueba aquí, al confirmar la reserva, y no solo al abrir el detalle.
     public static String reservar(GymManagerDatabase baseDatos, String tokenSesion, int idUsuario, int idClase,
                                   long ahoraMillis) {
+        return reservarConHora(baseDatos, tokenSesion, idUsuario, idClase, ahoraMillis);
+    }
+
+    private static String reservarConHora(GymManagerDatabase baseDatos, String tokenSesion,
+                                          int idUsuario, int idClase, Long horaPrueba) {
         // Las comprobaciones y la inserción forman una única operación de Room.
         return baseDatos.runInTransaction(() -> {
+            long ahoraMillis = horaPrueba == null ? System.currentTimeMillis() : horaPrueba;
             Usuario usuario = baseDatos.usuarioDao().buscarPorId(idUsuario);
             Clase clase = baseDatos.claseDao().buscarPorId(idClase);
             if (usuario == null) {
@@ -60,6 +70,16 @@ public final class GestorReservas {
             int numeroReservas = baseDatos.reservaDao().contarPorClase(idClase);
             if (numeroReservas >= clase.getCapacidad()) {
                 return "Clase completa";
+            }
+
+            ZoneId zona = ZoneId.systemDefault();
+            LocalDate hoy = Instant.ofEpochMilli(ahoraMillis).atZone(zona).toLocalDate();
+            LocalDate fechaClase = Instant.ofEpochMilli(
+                    ValidacionesClase.inicioEnMillis(clase.getFecha(), clase.getHora()))
+                    .atZone(zona).toLocalDate();
+            String errorBono = GestorBonos.comprobarBonoParaReserva(baseDatos, idUsuario, hoy, fechaClase);
+            if (errorBono != null) {
+                return errorBono;
             }
 
             Reserva reserva = new Reserva();

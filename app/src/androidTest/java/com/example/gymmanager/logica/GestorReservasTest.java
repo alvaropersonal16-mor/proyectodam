@@ -399,7 +399,13 @@ public class GestorReservasTest {
         usuario.setEmail(email);
         usuario.setTelefono("");
         usuario.setEsAdministrador(esAdministrador);
-        return (int) baseDatos.usuarioDao().insertar(usuario);
+        int id = (int) baseDatos.usuarioDao().insertar(usuario);
+        if (!esAdministrador) {
+            baseDatos.bonoDao().insertar(GestorBonos.crearBono(id,
+                    com.example.gymmanager.modelo.TipoBono.ANUAL,
+                    java.time.LocalDate.of(2026, 10, 1), 0));
+        }
+        return id;
     }
 
     private int crearClase(int capacidad) {
