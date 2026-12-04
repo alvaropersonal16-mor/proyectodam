@@ -14,3 +14,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Material local que no forma parte del codigo
+memoria/
+.vscode/
+.playwright-mcp/

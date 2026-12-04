@@ -28,17 +28,30 @@
             android:minHeight="48dp"
             android:spinnerMode="dropdown" />
 
+        <TextView
+            style="@style/Texto.Normal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:labelFor="@id/campoFechaInicioBono"
+            android:text="@string/bono_etiqueta_fecha" />
+
         <EditText
             android:id="@+id/campoFechaInicioBono"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
             android:hint="@string/bono_fecha_inicio"
             android:inputType="date"
             android:maxLength="10"
             android:maxLines="1"
             android:minHeight="48dp"
             android:importantForAutofill="no" />
+
+        <TextView
+            style="@style/Texto.Secundario"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/bono_ejemplo_fecha" />
 
         <Button
             android:id="@+id/botonElegirFechaBono"
@@ -47,17 +60,30 @@
             android:layout_height="wrap_content"
             android:text="@string/bono_elegir_fecha" />
 
+        <TextView
+            style="@style/Texto.Normal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:labelFor="@id/campoImporteBono"
+            android:text="@string/bono_etiqueta_importe" />
+
         <EditText
             android:id="@+id/campoImporteBono"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
             android:hint="@string/bono_importe_euros"
             android:inputType="numberDecimal"
             android:maxLength="20"
             android:maxLines="1"
             android:minHeight="48dp"
             android:importantForAutofill="no" />
+
+        <TextView
+            style="@style/Texto.Secundario"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/bono_ejemplo_importe" />
 
         <TextView
             android:id="@+id/textoAyudaRenovacionBono"

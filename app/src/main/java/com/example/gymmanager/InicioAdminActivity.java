@@ -3,6 +3,7 @@ package com.example.gymmanager;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -40,9 +41,9 @@ public class InicioAdminActivity extends ActividadProtegida {
         }
 
         textoSaludo = findViewById(R.id.textoSaludo);
-        Button botonGestionarClases = findViewById(R.id.botonGestionarClases);
-        Button botonClientes = findViewById(R.id.botonClientes);
-        Button botonSolicitudes = findViewById(R.id.botonSolicitudesAlta);
+        View botonGestionarClases = findViewById(R.id.botonGestionarClases);
+        View botonClientes = findViewById(R.id.botonClientes);
+        View botonSolicitudes = findViewById(R.id.botonSolicitudesAlta);
         Button botonCerrarSesion = findViewById(R.id.botonCerrarSesionAdmin);
         botonCerrarSesion.setOnClickListener(v -> cerrarSesion());
 

@@ -237,8 +237,12 @@
     <string name="bono_elegir_fecha">Elegir fecha</string>
     <string name="bono_importe_euros">Importe en euros (ej.: 30,50)</string>
     <string name="bono_ayuda_renovacion">Si el último bono termina después de la fecha elegida, la renovación empezará al terminar ese bono. Antes de guardar verás las fechas efectivas.</string>
-    <string name="bono_fecha_invalida">Introduce una fecha válida con formato dd/mm/aaaa.</string>
-    <string name="bono_importe_invalido">Introduce un importe no negativo, sin separadores de miles y con un máximo de dos decimales.</string>
+    <string name="bono_etiqueta_fecha">Fecha de inicio</string>
+    <string name="bono_ejemplo_fecha">Formato dd/mm/aaaa. Ejemplo: 15/11/2026.</string>
+    <string name="bono_etiqueta_importe">Importe en euros</string>
+    <string name="bono_ejemplo_importe">Ejemplo: 30,50 o 30.50. Se admite 0; no uses separadores de miles.</string>
+    <string name="bono_fecha_invalida">Introduce una fecha que exista con formato dd/mm/aaaa, por ejemplo 15/11/2026.</string>
+    <string name="bono_importe_invalido">Introduce un importe válido de 0 o más, sin separadores de miles y con un máximo de dos decimales, por ejemplo 30,50.</string>
     <string name="bono_confirmar">Confirmar bono</string>
     <string name="bono_confirmacion">Cliente: %1$s\nTipo: %2$s\nInicio efectivo: %3$s\nFin (no incluido): %4$s\nImporte pagado: %5$s €\n\n¿Guardar este bono?</string>
     <string name="bono_guardar">Guardar bono</string>
@@ -260,4 +264,8 @@
     <string name="mi_bono_caducado">Tu bono ha caducado. Consulta con administración para renovarlo.</string>
     <string name="mi_bono_futuro">Tu bono empieza el %1$s. Hasta entonces no tienes un bono activo. Si necesitas ayuda, consulta con administración.</string>
     <string name="mi_bono_error">No se ha podido consultar tu bono. Vuelve a Mi perfil para intentarlo de nuevo.</string>
+    <string name="admin_acceso_clases">Crea y edita clases, y consulta sus inscritos.</string>
+    <string name="admin_acceso_clientes">Busca clientes y consulta sus datos, bonos y reservas.</string>
+    <string name="admin_acceso_solicitudes">Revisa y aprueba o rechaza las nuevas solicitudes.</string>
+    <string name="admin_acceso_torno">Escanea el QR y registra entradas y salidas.</string>
 </resources>

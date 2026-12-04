@@ -11,7 +11,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:paddingStart="24dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="24dp">
 
         <Button
             android:id="@+id/botonVolver"
@@ -19,19 +22,20 @@
             android:layout_height="wrap_content"
             style="@style/Boton.Navegacion"
             android:contentDescription="@string/volver_descripcion"
+            android:minHeight="48dp"
             android:text="@string/volver" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="8dp"
             style="@style/Texto.Marca"
             android:text="@string/titulo_gymmanager" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="8dp"
             android:text="@string/titulo_ficha_cliente"
             style="@style/Texto.TituloPantalla" />
 
